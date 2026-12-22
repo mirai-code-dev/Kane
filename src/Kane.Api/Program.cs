@@ -38,3 +38,5 @@ app.MapGet("/health", () => Results.Ok()).AllowAnonymous();
 app.MapControllers();
 
 app.Run();
+
+public partial class Program;
