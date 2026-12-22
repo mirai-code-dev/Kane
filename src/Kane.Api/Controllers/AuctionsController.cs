@@ -2,6 +2,7 @@ using Kane.Common.Pagination;
 using Mediator;
 using Microsoft.AspNetCore.Mvc;
 using Create = Kane.Service.Features.Auctions.Create;
+using Get = Kane.Service.Features.Auctions.Get;
 using Search = Kane.Service.Features.Auctions.Search;
 
 namespace Kane.Api.Controllers;
@@ -36,4 +37,11 @@ public class AuctionsController(ISender sender) : ControllerBase
         var response = await sender.Send(new Search.Query(text, status, new PaginationParameters(page, pageSize)), cancellationToken);
         return Ok(response);
     }
+
+    [HttpGet("{id:guid}")]
+    [EndpointSummary("Ver leilão")]
+    [ProducesResponseType<Get.Response>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> VerLeilao(Guid id, CancellationToken cancellationToken) =>
+        Ok(await sender.Send(new Get.Query(id), cancellationToken));
 }

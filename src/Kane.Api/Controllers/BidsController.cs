@@ -1,6 +1,7 @@
 using Kane.Service.Infrastructure;
 using Mediator;
 using Microsoft.AspNetCore.Mvc;
+using List = Kane.Service.Features.Bids.List;
 using Place = Kane.Service.Features.Bids.Place;
 
 namespace Kane.Api.Controllers;
@@ -25,4 +26,12 @@ public class BidsController(ISender sender, IAuthenticationContext auth) : Contr
         var response = await sender.Send(Place.Command.For(auth.ParticipantId ?? Guid.Empty, auctionId, request.Amount), cancellationToken);
         return StatusCode(StatusCodes.Status201Created, response);
     }
+
+    [HttpGet]
+    [EndpointSummary("Listar lances")]
+    [EndpointDescription("Os 50 lances mais recentes, do último para o primeiro.")]
+    [ProducesResponseType<IReadOnlyList<List.BidItem>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ListarLances(Guid auctionId, CancellationToken cancellationToken) =>
+        Ok(await sender.Send(new List.Query(auctionId), cancellationToken));
 }
