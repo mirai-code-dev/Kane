@@ -74,6 +74,8 @@ The order is a mechanism, not a preference: swapping two lines switches off a gu
 
 **Reserved balance instead of checking the balance only at close.** Gains: a balance cannot lead several auctions it could pay for only once. Loses: more writes per bid (reserve the new leader, release the old one), all in the same transaction. Checking only at close is simpler, but lets one balance "win" twice.
 
+**Outbox plus a dispatcher instead of publishing right after the commit.** A use case writes the event in the same transaction as the change, and a dispatcher in the Api reads the table and pushes it over SignalR. Gains: no lost or phantom events if the process dies between commit and publish, and events written by the Worker (auction closed) reach the browser with no link between the two processes. Loses: up to about 250 ms of delay from polling, and it assumes a single Api instance; with several, each reaches only its own clients and the path is a backplane (Redis or Azure SignalR) plus claiming messages in the database. Publishing in-process after the commit is simpler, but only works for events the Api itself caused.
+
 **Anonymous session instead of sign-up.** Gains: no personal data, no privacy-law exposure, and the demo starts in one click. Loses: no history between visits. Optional sign-up remains a possible evolution.
 
 **Optimistic concurrency instead of locks.** `RowVersion` on the auction and a unique index on `(AuctionId, Amount)`. Gains: no blocking and no deadlocks under many bids. Loses: whoever loses the race has to retry. In an auction, where only one bid can be the highest, that is the right behavior.
@@ -105,8 +107,8 @@ The demo seed, with fictional data, arrives together with the bot. Integration t
 - [x] Anonymous session (participant, starting balance, JWT)
 - [x] Create auction and place bid (reserved balance, anti-sniping, optimistic concurrency)
 - [x] Close auction (Worker) and search with pagination
-- [ ] Transactional outbox and two-level idempotency
-- [ ] SignalR for real time
+- [x] Transactional outbox and SignalR for real time (new bid, outbid, auction closed)
+- [ ] Two-level idempotency (client key)
 - [ ] Bot and session cleanup in the Worker
 - [ ] Concurrency tests against a real SQL Server, and architecture tests
 - [ ] Front end and public hosting

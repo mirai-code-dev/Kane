@@ -10,6 +10,7 @@ using Mediator;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Auctions = Kane.Service.Features.Auctions.Create;
 using Close = Kane.Service.Features.Auctions.CloseExpired;
 using Sessions = Kane.Service.Features.Sessions.Start;
@@ -27,7 +28,12 @@ public sealed class CloseExpiredTests(KaneApiFactory factory)
     private sealed class WorkerHost(KaneApiFactory factory)
     {
         private readonly Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program> _worker = factory.WithWebHostBuilder(b =>
-            b.ConfigureTestServices(s => s.AddScoped<IAuthenticationContext, SystemAuthenticationContext>()));
+            b.ConfigureTestServices(s =>
+            {
+                s.AddScoped<IAuthenticationContext, SystemAuthenticationContext>();
+                // Este host só imita o Worker: quem entrega os eventos é o dispatcher do host principal.
+                s.RemoveAll<Microsoft.Extensions.Hosting.IHostedService>();
+            }));
 
         public async Task<Close.Response> SendAsync(Close.Command command)
         {

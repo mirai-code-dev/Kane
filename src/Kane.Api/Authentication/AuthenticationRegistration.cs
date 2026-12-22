@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Kane.Api.Hubs;
 using Kane.Service.Infrastructure;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -39,6 +40,16 @@ public static class AuthenticationRegistration
             .AddJwtBearer(options =>
             {
                 options.MapInboundClaims = false;
+                // O navegador não manda Authorization no WebSocket: o token vai na query, só para o hub.
+                options.Events = new JwtBearerEvents
+                {
+                    OnMessageReceived = context =>
+                    {
+                        if (context.Request.Path.StartsWithSegments(AuctionsHub.Path) && context.Request.Query["access_token"] is { Count: > 0 } token)
+                            context.Token = token;
+                        return Task.CompletedTask;
+                    },
+                };
                 options.TokenValidationParameters = new TokenValidationParameters
                 {
                     ValidateIssuer = true,

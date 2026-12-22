@@ -1,5 +1,6 @@
 using Kane.Common.Enums;
 using Kane.Database;
+using Kane.Service.Events;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 
@@ -26,6 +27,7 @@ public sealed class Handler(KaneDbContext db, TimeProvider clock) : ICommandHand
         {
             auction.Status = AuctionStatus.Closed;
             auction.ClosedAt = now;
+            db.Publish(new AuctionClosedEvent(auction.Id, auction.LeaderParticipantId, auction.CurrentBidAmount, now));
         }
 
         return new Response(due.Count);

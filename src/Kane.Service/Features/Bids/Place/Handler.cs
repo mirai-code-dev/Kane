@@ -1,6 +1,7 @@
 using Kane.Common.Enums;
 using Kane.Database;
 using Kane.Database.Entities;
+using Kane.Service.Events;
 using Kane.Service.Exceptions;
 using Kane.Service.Infrastructure;
 using Mediator;
@@ -48,6 +49,7 @@ public sealed class Handler(KaneDbContext db, TimeProvider clock, IAuthenticatio
         {
             var previous = await db.Participants.SingleAsync(p => p.Id == previousId, ct);
             previous.AvailableCredits += auction.CurrentBidAmount!.Value;
+            db.Publish(new OutbidEvent(previousId, auction.Id, auction.CurrentBidAmount.Value, command.Amount));
             db.CreditEntries.Add(new CreditEntry
             {
                 ParticipantId = previousId,
@@ -70,6 +72,8 @@ public sealed class Handler(KaneDbContext db, TimeProvider clock, IAuthenticatio
         // Anti-sniping: lance dentro da janela empurra o fim.
         if (auction.AntiSnipingWindowSeconds > 0 && auction.EndsAt - now <= TimeSpan.FromSeconds(auction.AntiSnipingWindowSeconds))
             auction.EndsAt = auction.EndsAt.AddSeconds(auction.AntiSnipingExtensionSeconds);
+
+        db.Publish(new BidPlacedEvent(auction.Id, bid.Id, bid.Amount, participantId, participant.DisplayName, bid.PlacedAt, auction.EndsAt));
 
         return new Response(bid.Id, auction.Id, bid.Amount, bid.PlacedAt, auction.EndsAt, participant.AvailableCredits);
     }

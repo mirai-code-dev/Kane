@@ -74,6 +74,8 @@ A ordem é mecanismo, não preferência: trocar duas linhas desliga uma garantia
 
 **Saldo reservado em vez de conferir só no encerramento.** Ganha: um saldo não lidera vários leilões que só poderia pagar uma vez. Perde: mais escritas por lance (reservar o novo líder, liberar o antigo), todas na mesma transação. Conferir só no fim é mais simples, mas deixa um saldo "vencer" duas vezes.
 
+**Outbox com dispatcher em vez de publicar logo depois do commit.** O caso de uso grava o evento na mesma transação da mudança, e um dispatcher no Api lê a tabela e empurra por SignalR. Ganha: nenhum evento perdido ou fantasma se o processo cair entre o commit e a publicação, e os eventos gravados pelo Worker (leilão encerrado) chegam ao navegador sem ligação entre os dois processos. Perde: cerca de 250 ms de atraso por causa do polling, e pressupõe uma única instância do Api; com várias, cada uma só alcança os próprios clientes, e o caminho é um backplane (Redis ou Azure SignalR) mais a reivindicação das mensagens no banco. Publicar em memória depois do commit é mais simples, mas só vale para eventos que o próprio Api causou.
+
 **Sessão anônima em vez de cadastro.** Ganha: nenhum dado pessoal, nada de LGPD, e o demo começa em um clique. Perde: não há histórico entre visitas. Cadastro opcional fica como evolução possível.
 
 **Concorrência otimista em vez de lock.** `RowVersion` no leilão e índice único em `(AuctionId, Amount)`. Ganha: sem bloqueio e sem deadlock com muitos lances. Perde: quem perde a corrida precisa tentar de novo. Para um leilão, em que só um lance pode ser o maior, é o comportamento certo.
@@ -105,8 +107,8 @@ O seed de demonstração, com dados fictícios, entra junto com o bot. Os testes
 - [x] Sessão anônima (participante, saldo inicial, JWT)
 - [x] Criar leilão e dar lance (saldo reservado, anti-sniping, concorrência otimista)
 - [x] Encerrar leilão (Worker) e buscar com paginação
-- [ ] Outbox transacional e idempotência em dois níveis
-- [ ] SignalR para o tempo real
+- [x] Outbox transacional e SignalR para o tempo real (novo lance, lance coberto, leilão encerrado)
+- [ ] Idempotência em dois níveis (chave do cliente)
 - [ ] Bot e limpeza de sessões no Worker
 - [ ] Testes de concorrência com SQL Server real e testes de arquitetura
 - [ ] Front-end e hospedagem pública
