@@ -1,0 +1,27 @@
+using Kane.Common.Enums;
+using Kane.Database.Entities;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Kane.Database.Configurations;
+
+public class AuctionConfiguration : IEntityTypeConfiguration<Auction>
+{
+    public void Configure(EntityTypeBuilder<Auction> builder)
+    {
+        builder.ToTable("Auctions");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Title).HasMaxLength(120).IsRequired();
+        builder.Property(x => x.Description).HasMaxLength(1000);
+        builder.Property(x => x.Status)
+            .HasConversion(x => x.Value, v => AuctionStatus.FromValue(v))
+            .HasMaxLength(20).IsUnicode(false).IsRequired();
+        builder.Property(x => x.RowVersion).IsRowVersion();
+
+        builder.HasOne(x => x.LeaderParticipant).WithMany()
+            .HasForeignKey(x => x.LeaderParticipantId).OnDelete(DeleteBehavior.Restrict);
+
+        // o Worker que encerra leilões varre só os abertos que já passaram do fim
+        builder.HasIndex(x => new { x.Status, x.EndsAt }).HasDatabaseName("IX_Auctions_Status_EndsAt");
+    }
+}

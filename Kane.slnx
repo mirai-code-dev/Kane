@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Kane.Api/Kane.Api.csproj" />
+    <Project Path="src/Kane.Common/Kane.Common.csproj" />
+    <Project Path="src/Kane.Database/Kane.Database.csproj" />
+    <Project Path="src/Kane.Infrastructure/Kane.Infrastructure.csproj" />
+    <Project Path="src/Kane.Service/Kane.Service.csproj" />
+    <Project Path="src/Kane.Worker/Kane.Worker.csproj" />
+  </Folder>
+</Solution>
