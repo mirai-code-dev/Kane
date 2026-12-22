@@ -39,9 +39,12 @@ public class AuctionsController(ISender sender) : ControllerBase
     }
 
     [HttpGet("{id:guid}")]
-    [EndpointSummary("Ver leilão")]
+    [EndpointSummary("Recuperar leilão")]
     [ProducesResponseType<Get.Response>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> VerLeilao(Guid id, CancellationToken cancellationToken) =>
-        Ok(await sender.Send(new Get.Query(id), cancellationToken));
+    public async Task<IActionResult> RecuperarLeilao(Guid id, CancellationToken cancellationToken)
+    {
+        var response = await sender.Send(new Get.Query(id), cancellationToken);
+        return Ok(response);
+    }
 }

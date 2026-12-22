@@ -28,10 +28,13 @@ public class BidsController(ISender sender, IAuthenticationContext auth) : Contr
     }
 
     [HttpGet]
-    [EndpointSummary("Listar lances")]
+    [EndpointSummary("Recuperar lances do leilão")]
     [EndpointDescription("Os 50 lances mais recentes, do último para o primeiro.")]
     [ProducesResponseType<IReadOnlyList<List.BidItem>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> ListarLances(Guid auctionId, CancellationToken cancellationToken) =>
-        Ok(await sender.Send(new List.Query(auctionId), cancellationToken));
+    public async Task<IActionResult> RecuperarLancesDoLeilao(Guid auctionId, CancellationToken cancellationToken)
+    {
+        var response = await sender.Send(new List.Query(auctionId), cancellationToken);
+        return Ok(response);
+    }
 }

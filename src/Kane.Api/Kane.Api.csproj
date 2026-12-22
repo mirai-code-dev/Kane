@@ -2,6 +2,13 @@
   <ItemGroup>
     <ProjectReference Include="..\Kane.Infrastructure\Kane.Infrastructure.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="Microsoft.Bcl.Cryptography" />
+    <PackageReference Include="Scalar.AspNetCore" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Docs/assets/*" />
+    <EmbeddedResource Include="Docs/scalar-mirai.css" />
+    <EmbeddedResource Include="Docs/scalar-sidebar.js" />
   </ItemGroup>
 </Project>

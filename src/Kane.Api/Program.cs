@@ -1,6 +1,7 @@
 using Kane.Api;
 using Kane.Api.Adapters;
 using Kane.Api.Authentication;
+using Kane.Api.Docs;
 using Kane.Api.Filters;
 using Kane.Api.Hubs;
 using Kane.Database;
@@ -27,6 +28,7 @@ builder.Services.AddControllers();
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<Microsoft.AspNetCore.SignalR.IUserIdProvider, SubUserIdProvider>();
 builder.Services.AddHostedService<OutboxDispatcher>();
+builder.Services.AddKaneDocs();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<AppExceptionHandler>();
 
@@ -38,8 +40,9 @@ app.UseAuthentication();
 app.UseRateLimiter();
 app.UseAuthorization();
 
-app.MapGet("/health", () => Results.Ok()).AllowAnonymous();
+app.MapGet("/health", () => Results.Ok()).AllowAnonymous().ExcludeFromDescription();
 app.MapControllers();
+app.MapKaneDocs();
 app.MapHub<AuctionsHub>(AuctionsHub.Path);
 
 app.Run();

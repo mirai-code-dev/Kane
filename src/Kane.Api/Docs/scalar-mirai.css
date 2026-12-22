@@ -1,0 +1,141 @@
+@font-face { font-family: 'Barlow'; font-weight: 400; font-display: swap; src: url('/docs-assets/barlow-400.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow'; font-weight: 500; font-display: swap; src: url('/docs-assets/barlow-500.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow'; font-weight: 600; font-display: swap; src: url('/docs-assets/barlow-600.woff2') format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-weight: 400; font-display: swap; src: url('/docs-assets/jetbrains-mono-400.woff2') format('woff2'); }
+
+/* Paleta Mirai: noite (padrão) e papel. Os pares passam em WCAG AA; o violeta chapado é a única cor de destaque. */
+.dark-mode {
+  --scalar-background-1: #0a0718;
+  --scalar-background-2: #151029;
+  --scalar-background-3: #1e173a;
+  --scalar-background-accent: #1e173a;
+  --scalar-border-color: #2f254a;
+  --scalar-color-1: #ece6f7;
+  --scalar-color-2: #9d92b8;
+  --scalar-color-3: #9d92b8;
+  --scalar-color-accent: #b679f7;
+  --scalar-button-1: #7632dc;
+  --scalar-button-1-hover: #652cba;
+  --scalar-button-1-color: #f9f9fc;
+  --scalar-link-color: #b679f7;
+  --scalar-link-color-hover: #c484fc;
+  --scalar-focus-color: #b679f7;
+  --scalar-sidebar-background-1: #0a0718;
+  --scalar-sidebar-color-1: #ece6f7;
+  --scalar-sidebar-color-2: #9d92b8;
+  --scalar-sidebar-color-active: #b679f7;
+  --scalar-sidebar-border-color: #2f254a;
+  --scalar-sidebar-item-hover-background: #1e173a;
+  --scalar-sidebar-item-hover-color: #ece6f7;
+  --scalar-sidebar-item-active-background: #1e173a;
+  --scalar-sidebar-search-background: #151029;
+  --scalar-sidebar-search-border-color: #2f254a;
+  --scalar-sidebar-search-color: #9d92b8;
+  --scalar-color-green: #5fd6a0;
+  --scalar-color-red: #f08a82;
+  --scalar-color-yellow: #e6b45a;
+  --scalar-color-orange: #e6b45a;
+  --scalar-color-blue: #ddc9ff;
+  --scalar-color-purple: #c484fc;
+  --scalar-code-keyword: #c084fc;
+  --scalar-code-property: #f472b6;
+  --scalar-code-string: #86efac;
+  --scalar-code-comment: #7c6aa8;
+}
+
+.light-mode {
+  --scalar-background-1: #f1ede6;
+  --scalar-background-2: #f5f2e9;
+  --scalar-background-3: #fbf9f4;
+  --scalar-background-accent: #fbf9f4;
+  --scalar-border-color: #d9d1e4;
+  --scalar-color-1: #171127;
+  --scalar-color-2: #6b6280;
+  --scalar-color-3: #6b6280;
+  --scalar-color-accent: #652cba;
+  --scalar-button-1: #7632dc;
+  --scalar-button-1-hover: #652cba;
+  --scalar-button-1-color: #f9f9fc;
+  --scalar-link-color: #652cba;
+  --scalar-link-color-hover: #7632dc;
+  --scalar-focus-color: #652cba;
+  --scalar-sidebar-background-1: #f1ede6;
+  --scalar-sidebar-color-1: #171127;
+  --scalar-sidebar-color-2: #6b6280;
+  --scalar-sidebar-color-active: #652cba;
+  --scalar-sidebar-border-color: #d9d1e4;
+  --scalar-sidebar-item-hover-background: #fbf9f4;
+  --scalar-sidebar-item-hover-color: #171127;
+  --scalar-sidebar-item-active-background: #fbf9f4;
+  --scalar-sidebar-search-background: #f5f2e9;
+  --scalar-sidebar-search-border-color: #d9d1e4;
+  --scalar-sidebar-search-color: #6b6280;
+  --scalar-color-green: #1f7a52;
+  --scalar-color-red: #b3261e;
+  --scalar-color-yellow: #8a5300;
+  --scalar-color-orange: #8a5300;
+  --scalar-color-blue: #652cba;
+  --scalar-color-purple: #7632dc;
+}
+
+body {
+  --scalar-font: 'Barlow', system-ui, sans-serif;
+  --scalar-font-code: 'JetBrains Mono', Consolas, monospace;
+  --scalar-radius: 6px;
+  --scalar-radius-lg: 10px;
+  --scalar-radius-xl: 16px;
+  transition: background-color 250ms ease-out, color 250ms ease-out;
+}
+
+/* Marca no topo da barra lateral: o símbolo da Mirai (未 sob o cursor) e o nome, só com CSS. */
+.t-doc__sidebar::before {
+  content: 'Kane';
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 56px;
+  padding-left: 52px;
+  border-bottom: 1px solid var(--scalar-sidebar-border-color);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath fill='%237632dc' fill-rule='evenodd' d='M44 16 H212 A8 8 0 0 1 220 24 V232 A8 8 0 0 1 212 240 H44 A8 8 0 0 1 36 232 V24 A8 8 0 0 1 44 16 Z M116.80 96.40 L116.80 109.00 L62.20 109.00 L62.20 131.40 L103.76 131.40 L59.88 175.28 L75.72 191.12 L116.80 150.04 L116.80 205.60 L139.20 205.60 L139.20 150.04 L177.48 188.32 L193.32 172.48 L152.24 131.40 L193.80 131.40 L193.80 109.00 L139.20 109.00 L139.20 96.40 L167.20 96.40 L167.20 74.00 L139.20 74.00 L139.20 54.40 L116.80 54.40 L116.80 74.00 L88.80 74.00 L88.80 96.40 Z'/%3E%3C/svg%3E") no-repeat 16px center / 28px 28px;
+  color: var(--scalar-sidebar-color-1);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* Nada aparece de repente (250 ms, ease-out): grupos que abrem, rota selecionada, itens que ganham destaque. */
+@keyframes kane-fade {
+  from { opacity: 0; transform: translateY(-4px); }
+}
+
+@keyframes kane-fade-out {
+  to { opacity: 0; transform: translateY(-4px); }
+}
+
+.t-doc__sidebar li > ul {
+  animation: kane-fade 250ms ease-out backwards;
+}
+
+.t-doc__sidebar li > ul[data-kane-closing] {
+  animation: kane-fade-out 250ms ease-out forwards;
+  pointer-events: none;
+}
+
+.scalar-sidebar-button {
+  transition: background-color 250ms ease-out, color 250ms ease-out;
+}
+
+.t-doc__sidebar button[aria-expanded] > div {
+  transition: transform 250ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-doc__sidebar li > ul,
+  .t-doc__sidebar li > ul[data-kane-closing] {
+    animation: none;
+  }
+  .scalar-sidebar-button,
+  .t-doc__sidebar button[aria-expanded] > div,
+  body {
+    transition: none;
+  }
+}
