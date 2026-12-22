@@ -13,6 +13,7 @@ public static partial class Mapper
         CreatorParticipantId = creatorId,
         AntiSnipingWindowSeconds = command.AntiSnipingWindowSeconds,
         AntiSnipingExtensionSeconds = command.AntiSnipingExtensionSeconds,
+        MaxExtensions = command.MaxExtensions,
         Title = command.Title.Trim(),
         Description = string.IsNullOrWhiteSpace(command.Description) ? null : command.Description.Trim(),
         StartingPrice = command.StartingPrice,
@@ -26,6 +27,8 @@ public static partial class Mapper
     [MapperIgnoreSource(nameof(Auction.LeaderParticipantId))]
     [MapperIgnoreSource(nameof(Auction.LeaderParticipant))]
     [MapperIgnoreSource(nameof(Auction.ClosedAt))]
+    [MapperIgnoreSource(nameof(Auction.ExtensionsUsed))]
+    [MapperIgnoreSource(nameof(Auction.ExtensionsLeft))]
     [MapperIgnoreSource(nameof(Auction.RowVersion))]
     [MapperIgnoreSource(nameof(Auction.CreatedAt))]
     [MapperIgnoreSource(nameof(Auction.UpdatedAt))]

@@ -7,6 +7,7 @@ namespace Kane.Service.Features.Auctions.Create;
 public static class Defaults
 {
     public const int AntiSnipingSeconds = 30;
+    public const int MaxExtensions = 10;
 }
 
 /// <summary>
@@ -21,4 +22,5 @@ public sealed record Command(
     long MinIncrement,
     int DurationMinutes,
     int AntiSnipingWindowSeconds = Defaults.AntiSnipingSeconds,
-    int AntiSnipingExtensionSeconds = Defaults.AntiSnipingSeconds) : ICommand<Response>;
+    int AntiSnipingExtensionSeconds = Defaults.AntiSnipingSeconds,
+    int MaxExtensions = Defaults.MaxExtensions) : ICommand<Response>;

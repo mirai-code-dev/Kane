@@ -52,8 +52,14 @@ namespace Kane.Database.Migrations
                     b.Property<DateTimeOffset>("EndsAt")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<int>("ExtensionsUsed")
+                        .HasColumnType("int");
+
                     b.Property<Guid?>("LeaderParticipantId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("MaxExtensions")
+                        .HasColumnType("int");
 
                     b.Property<long>("MinIncrement")
                         .HasColumnType("bigint");

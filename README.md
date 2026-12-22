@@ -25,7 +25,7 @@ There is no results section: without a real measurement it does not exist. When 
 - **Anonymous session.** One click creates a participant with a generated name and a short-lived JWT. No email, no password, no personal data.
 - **Fictional credits.** Each session starts with a fixed balance. The session expires after about 24 hours, and the Worker deletes it once nothing points to it any more (see Trade-offs).
 - **Reserved balance.** While a participant leads, that amount is held. One balance can lead only one auction at a time, so it cannot win two concurrent auctions it could pay for only once.
-- **Anti-sniping, per auction.** A bid in the last N seconds pushes the end by M seconds (30 and 30 by default; 0 and 0 turns it off). Only the auction's creator sets N and M.
+- **Anti-sniping, per auction.** A bid in the last N seconds pushes the end by M seconds (30 and 30 by default; 0 and 0 turns it off). Extensions are capped (10 by default, up to 100): after the cap the bid still counts but the end no longer moves, so continuous bidding cannot keep an auction open forever. Only the auction's creator sets N, M and the cap.
 - **Roles.** A session carries a role (`participant`; the Worker and bot use `system`). Use cases require roles, not one permission per action.
 - **Server clock.** The client only displays the countdown; the server closes the auction.
 

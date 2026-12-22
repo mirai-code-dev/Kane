@@ -9,5 +9,6 @@ public sealed record Response(
     DateTimeOffset EndsAt,
     int AntiSnipingWindowSeconds,
     int AntiSnipingExtensionSeconds,
+    int MaxExtensions,
     Guid CreatorParticipantId,
     string Status);

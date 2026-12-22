@@ -45,11 +45,18 @@ public sealed class CreateValidatorTests
     {
         Assert.Equal(30, Valid.AntiSnipingWindowSeconds);
         Assert.Equal(30, Valid.AntiSnipingExtensionSeconds);
+        Assert.Equal(10, Valid.MaxExtensions);
     }
 
     [Fact]
     public void Anti_sniping_pode_ser_desligado() =>
         Assert.True(Sut.Validate(Valid with { AntiSnipingWindowSeconds = 0, AntiSnipingExtensionSeconds = 0 }).IsValid);
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(101)]
+    public void Teto_de_prorrogacoes_fora_do_intervalo_falha(int max) =>
+        Assert.False(Sut.Validate(Valid with { MaxExtensions = max }).IsValid);
 
     [Theory]
     [InlineData(0, 30)]

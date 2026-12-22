@@ -18,6 +18,11 @@ public class Auction : Entity, IAuditColumns
     /// <summary>Anti-sniping: lance nos últimos N segundos empurra o fim em M segundos. Zero nos dois desliga.</summary>
     public int AntiSnipingWindowSeconds { get; set; }
     public int AntiSnipingExtensionSeconds { get; set; }
+    /// <summary>Teto de prorrogações: sem ele, lances contínuos (os bots, por exemplo) manteriam o leilão aberto para sempre.</summary>
+    public int MaxExtensions { get; set; }
+    public int ExtensionsUsed { get; set; }
+
+    public int ExtensionsLeft => Math.Max(0, MaxExtensions - ExtensionsUsed);
 
     public AuctionStatus Status { get; set; } = AuctionStatus.Open;
 

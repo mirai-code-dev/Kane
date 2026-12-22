@@ -71,9 +71,13 @@ public sealed class Handler(KaneDbContext db, TimeProvider clock, IAuthenticatio
         auction.CurrentBidAmount = command.Amount;
         auction.LeaderParticipantId = participantId;
 
-        // Anti-sniping: lance dentro da janela empurra o fim.
-        if (auction.AntiSnipingWindowSeconds > 0 && auction.EndsAt - now <= TimeSpan.FromSeconds(auction.AntiSnipingWindowSeconds))
+        // Anti-sniping: lance dentro da janela empurra o fim, até o teto de prorrogações; depois o leilão termina na hora marcada.
+        if (auction.AntiSnipingWindowSeconds > 0 && auction.ExtensionsLeft > 0
+            && auction.EndsAt - now <= TimeSpan.FromSeconds(auction.AntiSnipingWindowSeconds))
+        {
             auction.EndsAt = auction.EndsAt.AddSeconds(auction.AntiSnipingExtensionSeconds);
+            auction.ExtensionsUsed++;
+        }
 
         db.Publish(new BidPlacedEvent(auction.Id, bid.Id, bid.Amount, participantId, participant.DisplayName, bid.PlacedAt, auction.EndsAt));
 

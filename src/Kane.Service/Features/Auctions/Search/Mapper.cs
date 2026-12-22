@@ -7,5 +7,5 @@ public static class Mapper
 {
     public static AuctionSummary ToSummary(Auction a) => new(
         a.Id, a.Title, a.Description, a.StartingPrice, a.MinIncrement, a.CurrentBidAmount, a.NextMinimumBid(),
-        a.EndsAt, a.Status.Value, a.CreatorParticipantId, a.LeaderParticipantId);
+        a.EndsAt, a.AntiSnipingWindowSeconds, a.AntiSnipingExtensionSeconds, a.ExtensionsLeft, a.Status.Value, a.CreatorParticipantId, a.LeaderParticipantId);
 }

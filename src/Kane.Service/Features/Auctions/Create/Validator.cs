@@ -7,6 +7,7 @@ public sealed class Validator : AbstractValidator<Command>
     public const int MinDurationMinutes = 1;
     public const int MaxDurationMinutes = 24 * 60;
     public const int MaxAntiSnipingSeconds = 600;
+    public const int MaxExtensionsLimit = 100;
 
     public Validator()
     {
@@ -18,6 +19,7 @@ public sealed class Validator : AbstractValidator<Command>
         RuleFor(x => x.DurationMinutes).InclusiveBetween(MinDurationMinutes, MaxDurationMinutes);
         RuleFor(x => x.AntiSnipingWindowSeconds).InclusiveBetween(0, MaxAntiSnipingSeconds);
         RuleFor(x => x.AntiSnipingExtensionSeconds).InclusiveBetween(0, MaxAntiSnipingSeconds);
+        RuleFor(x => x.MaxExtensions).InclusiveBetween(0, MaxExtensionsLimit);
         // Janela sem extensão (ou o inverso) não faz nada: ou os dois ligam, ou os dois desligam.
         RuleFor(x => x).Must(x => (x.AntiSnipingWindowSeconds == 0) == (x.AntiSnipingExtensionSeconds == 0))
             .WithName(nameof(Command.AntiSnipingExtensionSeconds))

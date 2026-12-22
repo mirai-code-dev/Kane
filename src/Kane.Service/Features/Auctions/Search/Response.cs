@@ -9,6 +9,9 @@ public sealed record AuctionSummary(
     long? CurrentBidAmount,
     long NextMinimumBid,
     DateTimeOffset EndsAt,
+    int AntiSnipingWindowSeconds,
+    int AntiSnipingExtensionSeconds,
+    int ExtensionsLeft,
     string Status,
     Guid CreatorParticipantId,
     Guid? LeaderParticipantId);

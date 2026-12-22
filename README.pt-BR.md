@@ -25,7 +25,7 @@ Não há seção de resultado: sem medição real, ela não existe. Quando houve
 - **Sessão anônima.** Um clique cria um participante com nome gerado e um JWT curto. Sem e-mail, sem senha, sem dado pessoal.
 - **Créditos fictícios.** Cada sessão começa com um saldo fixo. A sessão expira em cerca de 24 horas, e o Worker a apaga quando nada mais aponta para ela (ver Trade-offs).
 - **Saldo reservado.** Enquanto um participante lidera, o valor fica reservado. Um mesmo saldo só lidera um leilão por vez, então não "vence" dois leilões simultâneos que só poderia pagar uma vez.
-- **Anti-sniping, por leilão.** Lance nos últimos N segundos empurra o fim em M segundos (30 e 30 por padrão; 0 e 0 desliga). Só o criador do leilão define N e M.
+- **Anti-sniping, por leilão.** Lance nos últimos N segundos empurra o fim em M segundos (30 e 30 por padrão; 0 e 0 desliga). As prorrogações têm teto (10 por padrão, até 100): depois dele o lance continua valendo, mas o fim não anda mais, então lances contínuos não seguram o leilão aberto para sempre. Só o criador do leilão define N, M e o teto.
 - **Cargos.** A sessão carrega um cargo (`participant`; o Worker e o bot usam `system`). Os casos de uso exigem cargos, não uma permissão por ação.
 - **Relógio do servidor.** O cliente só mostra a contagem; quem encerra é o servidor.
 

@@ -26,10 +26,10 @@ public sealed class BidsEndpointTests(KaneApiFactory factory)
         return new Player(client, session.ParticipantId);
     }
 
-    private static async Task<Auctions.Response> CriarLeilaoAsync(Player owner, int duration = 30, int window = 30, int extension = 30)
+    private static async Task<Auctions.Response> CriarLeilaoAsync(Player owner, int duration = 30, int window = 30, int extension = 30, int maxExtensions = 10)
     {
         var http = await owner.Client.PostAsJsonAsync("/api/auctions",
-            new Auctions.Command("Leilão de teste", null, 100, 10, duration, window, extension), Ct);
+            new Auctions.Command("Leilão de teste", null, 100, 10, duration, window, extension, maxExtensions), Ct);
         return (await http.Content.ReadFromJsonAsync<Auctions.Response>(Ct))!;
     }
 
@@ -197,6 +197,21 @@ public sealed class BidsEndpointTests(KaneApiFactory factory)
         var bid = await (await DarLanceAsync(ana, leilao.Id, 100)).Content.ReadFromJsonAsync<Bids.Response>(Ct);
 
         Assert.Equal(leilao.EndsAt.AddSeconds(60), bid!.EndsAt);
+    }
+
+    [Fact]
+    public async Task Teto_de_prorrogacoes_para_de_empurrar_o_fim()
+    {
+        var (dono, ana, bia) = (await NovoParticipanteAsync(), await NovoParticipanteAsync(), await NovoParticipanteAsync());
+        var leilao = await CriarLeilaoAsync(dono, duration: 1, window: 120, extension: 60, maxExtensions: 1);
+
+        var primeiro = await (await DarLanceAsync(ana, leilao.Id, 100)).Content.ReadFromJsonAsync<Bids.Response>(Ct);
+        var segundo = await (await DarLanceAsync(bia, leilao.Id, 110)).Content.ReadFromJsonAsync<Bids.Response>(Ct);
+
+        Assert.Equal(leilao.EndsAt.AddSeconds(60), primeiro!.EndsAt);
+        Assert.Equal(primeiro.EndsAt, segundo!.EndsAt); // teto atingido: o lance entra, mas o fim não anda
+        var usadas = await NoBancoAsync(db => db.Auctions.Where(a => a.Id == leilao.Id).Select(a => a.ExtensionsUsed).SingleAsync(Ct));
+        Assert.Equal(1, usadas);
     }
 
     [Fact]
