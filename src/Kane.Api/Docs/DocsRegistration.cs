@@ -20,10 +20,11 @@ public static class DocsRegistration
                     Title = "Kane",
                     Version = "v1",
                     Description = """
-                        Leilão em tempo real. Para começar, chame **Iniciar sessão** (`POST /api/sessions`): ela cria um participante anônimo com saldo inicial e devolve o `token`.
-                        Use o token em **Authorize** para as demais rotas.
+                        Leilão em tempo real. Para começar, chame **Iniciar sessão** (`POST /api/sessions`): ela cria um participante
+                        anônimo com saldo inicial e devolve o `token`. Use o token em **Authorize** para as demais rotas.
 
-                        O tempo real não aparece aqui: o hub SignalR fica em `/hubs/auctions` (`JoinAuction`, `LeaveAuction`) e emite `BidPlaced`, `AuctionClosed` e `Outbid`.
+                        O tempo real não aparece aqui: o hub SignalR fica em `/hubs/auctions` (`JoinAuction`, `LeaveAuction`) e emite
+                        `BidPlaced`, `Outbid`, `AuctionClosed`, `Watchers`, `QuestionAsked` e `QuestionAnswered`.
                         """,
                 };
                 document.Components ??= new OpenApiComponents();
@@ -64,7 +65,7 @@ public static class DocsRegistration
             .EnableDarkMode()
             .DisableDefaultFonts()
             .WithFavicon("/docs-assets/favicon.svg")
-            .WithCustomCss(LerTexto("scalar-mirai.css"))
+            .WithCustomCss(LerTexto("scalar-kane.css"))
             .AddHeadContent($"<script>{LerTexto("scalar-sidebar.js")}</script>")
             .HideDeveloperTools()
             .DisableAgent()

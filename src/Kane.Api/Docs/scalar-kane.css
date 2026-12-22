@@ -3,16 +3,16 @@
 @font-face { font-family: 'Barlow'; font-weight: 600; font-display: swap; src: url('/docs-assets/barlow-600.woff2') format('woff2'); }
 @font-face { font-family: 'JetBrains Mono'; font-weight: 400; font-display: swap; src: url('/docs-assets/jetbrains-mono-400.woff2') format('woff2'); }
 
-/* Paleta Mirai: noite (padrão) e papel. Os pares passam em WCAG AA; o violeta chapado é a única cor de destaque. */
+/* Paleta do Kane, a mesma do front: rampa neutra e o violeta só na ação e no foco. Os pares passam em WCAG AA. */
 .dark-mode {
-  --scalar-background-1: #0a0718;
-  --scalar-background-2: #151029;
-  --scalar-background-3: #1e173a;
-  --scalar-background-accent: #1e173a;
-  --scalar-border-color: #2f254a;
-  --scalar-color-1: #ece6f7;
-  --scalar-color-2: #9d92b8;
-  --scalar-color-3: #9d92b8;
+  --scalar-background-1: #0e0e10;
+  --scalar-background-2: #151518;
+  --scalar-background-3: #1c1c20;
+  --scalar-background-accent: #1c1c20;
+  --scalar-border-color: #2a2a2f;
+  --scalar-color-1: #ececef;
+  --scalar-color-2: #9b9ba3;
+  --scalar-color-3: #9b9ba3;
   --scalar-color-accent: #b679f7;
   --scalar-button-1: #7632dc;
   --scalar-button-1-hover: #652cba;
@@ -20,17 +20,17 @@
   --scalar-link-color: #b679f7;
   --scalar-link-color-hover: #c484fc;
   --scalar-focus-color: #b679f7;
-  --scalar-sidebar-background-1: #0a0718;
-  --scalar-sidebar-color-1: #ece6f7;
-  --scalar-sidebar-color-2: #9d92b8;
+  --scalar-sidebar-background-1: #0e0e10;
+  --scalar-sidebar-color-1: #ececef;
+  --scalar-sidebar-color-2: #9b9ba3;
   --scalar-sidebar-color-active: #b679f7;
-  --scalar-sidebar-border-color: #2f254a;
-  --scalar-sidebar-item-hover-background: #1e173a;
-  --scalar-sidebar-item-hover-color: #ece6f7;
-  --scalar-sidebar-item-active-background: #1e173a;
-  --scalar-sidebar-search-background: #151029;
-  --scalar-sidebar-search-border-color: #2f254a;
-  --scalar-sidebar-search-color: #9d92b8;
+  --scalar-sidebar-border-color: #2a2a2f;
+  --scalar-sidebar-item-hover-background: #1c1c20;
+  --scalar-sidebar-item-hover-color: #ececef;
+  --scalar-sidebar-item-active-background: #1c1c20;
+  --scalar-sidebar-search-background: #151518;
+  --scalar-sidebar-search-border-color: #2a2a2f;
+  --scalar-sidebar-search-color: #9b9ba3;
   --scalar-color-green: #5fd6a0;
   --scalar-color-red: #f08a82;
   --scalar-color-yellow: #e6b45a;
@@ -40,18 +40,18 @@
   --scalar-code-keyword: #c084fc;
   --scalar-code-property: #f472b6;
   --scalar-code-string: #86efac;
-  --scalar-code-comment: #7c6aa8;
+  --scalar-code-comment: #7b7b84;
 }
 
 .light-mode {
-  --scalar-background-1: #f1ede6;
-  --scalar-background-2: #f5f2e9;
-  --scalar-background-3: #fbf9f4;
-  --scalar-background-accent: #fbf9f4;
-  --scalar-border-color: #d9d1e4;
-  --scalar-color-1: #171127;
-  --scalar-color-2: #6b6280;
-  --scalar-color-3: #6b6280;
+  --scalar-background-1: #f1f1f3;
+  --scalar-background-2: #f6f6f8;
+  --scalar-background-3: #fafafb;
+  --scalar-background-accent: #fafafb;
+  --scalar-border-color: #dcdce0;
+  --scalar-color-1: #151518;
+  --scalar-color-2: #5f5f68;
+  --scalar-color-3: #5f5f68;
   --scalar-color-accent: #652cba;
   --scalar-button-1: #7632dc;
   --scalar-button-1-hover: #652cba;
@@ -59,17 +59,17 @@
   --scalar-link-color: #652cba;
   --scalar-link-color-hover: #7632dc;
   --scalar-focus-color: #652cba;
-  --scalar-sidebar-background-1: #f1ede6;
-  --scalar-sidebar-color-1: #171127;
-  --scalar-sidebar-color-2: #6b6280;
+  --scalar-sidebar-background-1: #f1f1f3;
+  --scalar-sidebar-color-1: #151518;
+  --scalar-sidebar-color-2: #5f5f68;
   --scalar-sidebar-color-active: #652cba;
-  --scalar-sidebar-border-color: #d9d1e4;
-  --scalar-sidebar-item-hover-background: #fbf9f4;
-  --scalar-sidebar-item-hover-color: #171127;
-  --scalar-sidebar-item-active-background: #fbf9f4;
-  --scalar-sidebar-search-background: #f5f2e9;
-  --scalar-sidebar-search-border-color: #d9d1e4;
-  --scalar-sidebar-search-color: #6b6280;
+  --scalar-sidebar-border-color: #dcdce0;
+  --scalar-sidebar-item-hover-background: #fafafb;
+  --scalar-sidebar-item-hover-color: #151518;
+  --scalar-sidebar-item-active-background: #fafafb;
+  --scalar-sidebar-search-background: #f6f6f8;
+  --scalar-sidebar-search-border-color: #dcdce0;
+  --scalar-sidebar-search-color: #5f5f68;
   --scalar-color-green: #1f7a52;
   --scalar-color-red: #b3261e;
   --scalar-color-yellow: #8a5300;
@@ -87,7 +87,7 @@ body {
   transition: background-color 250ms ease-out, color 250ms ease-out;
 }
 
-/* Marca no topo da barra lateral: o símbolo da Mirai (未 sob o cursor) e o nome, só com CSS. */
+/* Marca no topo da barra lateral: o 金 do Kane e o nome, só com CSS. */
 .t-doc__sidebar::before {
   content: 'Kane';
   flex: none;
@@ -96,7 +96,7 @@ body {
   height: 56px;
   padding-left: 52px;
   border-bottom: 1px solid var(--scalar-sidebar-border-color);
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath fill='%237632dc' fill-rule='evenodd' d='M44 16 H212 A8 8 0 0 1 220 24 V232 A8 8 0 0 1 212 240 H44 A8 8 0 0 1 36 232 V24 A8 8 0 0 1 44 16 Z M116.80 96.40 L116.80 109.00 L62.20 109.00 L62.20 131.40 L103.76 131.40 L59.88 175.28 L75.72 191.12 L116.80 150.04 L116.80 205.60 L139.20 205.60 L139.20 150.04 L177.48 188.32 L193.32 172.48 L152.24 131.40 L193.80 131.40 L193.80 109.00 L139.20 109.00 L139.20 96.40 L167.20 96.40 L167.20 74.00 L139.20 74.00 L139.20 54.40 L116.80 54.40 L116.80 74.00 L88.80 74.00 L88.80 96.40 Z'/%3E%3C/svg%3E") no-repeat 16px center / 28px 28px;
+  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20256%20256%27%20role%3D%27img%27%3E%3Ctitle%3EKane%3C%2Ftitle%3E%3Crect%20x%3D%2716%27%20y%3D%2716%27%20width%3D%27224%27%20height%3D%27224%27%20rx%3D%278%27%20fill%3D%27%237632dc%27%2F%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27%23f9f9fc%27%20stroke-width%3D%2713%27%20stroke-linejoin%3D%27miter%27%3E%3Cpath%20d%3D%27M128%2042%20L58%20100%20M128%2042%20L198%20100%20M88%20108%20H168%20M70%20148%20H186%20M128%20108%20V212%20M96%20170%20L80%20196%20M160%20170%20L176%20196%20M50%20214%20H206%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") no-repeat 16px center / 28px 28px;
   color: var(--scalar-sidebar-color-1);
   font-size: 18px;
   font-weight: 600;

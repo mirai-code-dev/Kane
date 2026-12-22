@@ -8,7 +8,7 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Docs/assets/*" />
-    <EmbeddedResource Include="Docs/scalar-mirai.css" />
+    <EmbeddedResource Include="Docs/scalar-kane.css" />
     <EmbeddedResource Include="Docs/scalar-sidebar.js" />
   </ItemGroup>
 </Project>
