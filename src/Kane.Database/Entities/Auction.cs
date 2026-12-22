@@ -2,9 +2,8 @@ using Kane.Common.Enums;
 
 namespace Kane.Database.Entities;
 
-public class Auction : IAuditColumns
+public class Auction : Entity, IAuditColumns
 {
-    public Guid Id { get; set; } = Guid.CreateVersion7();
     public required string Title { get; set; }
     public string? Description { get; set; }
     public long StartingPrice { get; set; }

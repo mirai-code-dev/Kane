@@ -40,7 +40,8 @@ public sealed class OutboxDispatcher(IServiceScopeFactory scopes, IHubContext<Au
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<KaneDbContext>();
 
-        // Ordem do Id (v7, crescente no tempo): os eventos de um leilão chegam na ordem em que aconteceram.
+        // Ordem do Id (SequentialGuid: o SQL Server ordena pelo tempo, em milissegundos): na prática, a ordem em que aconteceram.
+        // Dentro do mesmo milissegundo a ordem não é garantida; se o cliente precisar de ordem estrita por leilão, vira número de sequência.
         var pending = await db.OutboxMessages
             .Where(m => m.ProcessedAt == null && m.Attempts < MaxAttempts)
             .OrderBy(m => m.Id)

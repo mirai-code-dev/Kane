@@ -1,8 +1,7 @@
 namespace Kane.Database.Entities;
 
-public class Bid
+public class Bid : Entity
 {
-    public Guid Id { get; set; } = Guid.CreateVersion7();
     public Guid AuctionId { get; set; }
     public Auction Auction { get; set; } = null!;
     public Guid ParticipantId { get; set; }

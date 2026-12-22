@@ -60,7 +60,7 @@ public sealed class Handler(KaneDbContext db, TimeProvider clock, IAuthenticatio
         }
 
         participant.AvailableCredits -= toHold;
-        // Pelo DbSet, não pela navegação: com o Id já gerado, o EF trataria a linha como existente (UPDATE) e daria falso conflito.
+        // Pelo DbSet, explícito; pela navegação também entraria como Added, porque o Id é ValueGeneratedNever (ver OnModelCreating).
         db.CreditEntries.Add(new CreditEntry { ParticipantId = participantId, Type = CreditEntryType.BidHold, Amount = -toHold, AuctionId = auction.Id });
 
         var bid = new Bid { AuctionId = auction.Id, ParticipantId = participantId, Amount = command.Amount, PlacedAt = now };

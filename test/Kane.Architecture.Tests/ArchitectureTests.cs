@@ -2,6 +2,7 @@ using System.Reflection;
 using Kane.Api.Controllers;
 using Kane.Common.Constantes;
 using Kane.Common.Pagination;
+using Kane.Database.Entities;
 using Kane.Database;
 using Kane.Infrastructure;
 using Kane.Service;
@@ -145,6 +146,21 @@ public sealed class ArchitectureTests
             .Select(t => t.FullName);
 
         Assert.Empty(queries);
+    }
+
+    // ----- entidades: o Id nasce no new, sequencial; só chave derivada fica de fora -----
+
+    [Fact]
+    public void Entidade_com_id_proprio_herda_de_Entity()
+    {
+        string[] comChaveDerivada = [nameof(IdempotencyRecord)];
+
+        var fora = Database.GetTypes()
+            .Where(t => t is { IsClass: true, IsAbstract: false, Namespace: "Kane.Database.Entities" } && !t.IsNested)
+            .Where(t => !typeof(Entity).IsAssignableFrom(t) && !comChaveDerivada.Contains(t.Name))
+            .Select(t => t.Name);
+
+        Assert.Empty(fora);
     }
 
     // ----- listagens: toda query que devolve PagedResponse usa o contrato de paginação -----

@@ -1,9 +1,8 @@
 namespace Kane.Database.Entities;
 
 /// <summary>Sessão anônima de demonstração: nome gerado e saldo fictício. Expira e é limpa pelo Worker.</summary>
-public class Participant : IAuditColumns
+public class Participant : Entity, IAuditColumns
 {
-    public Guid Id { get; set; } = Guid.CreateVersion7();
     public required string DisplayName { get; set; }
     /// <summary>Créditos livres (o que está reservado em lances líderes já saiu daqui).</summary>
     public long AvailableCredits { get; set; }
