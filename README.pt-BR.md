@@ -118,7 +118,33 @@ dotnet ef database update --project src/Kane.Database
 curl -X POST http://localhost:5000/api/sessions   # 201 com a sessão anônima e o token
 ```
 
-O seed de demonstração, com dados fictícios, entra junto com o bot. Os testes de integração sobem o próprio SQL Server via Testcontainers.
+Os dados fictícios da demo vêm dos bots do Worker, que abrem leilões e dão lances. Os testes de integração sobem o próprio SQL Server via Testcontainers.
+
+### A pilha inteira em contêineres
+
+O `compose.full.yaml` sobe o SQL Server, a migração (bundle do EF, roda uma vez), a Api, o Worker com os bots e o front atrás de um nginx. Só o
+front é publicado; a Api e o banco ficam na rede interna. Os dois segredos não têm valor padrão de propósito:
+
+```bash
+cp .env.example .env     # preencha SQL_PASSWORD e JWT_SIGNING_KEY (openssl rand -base64 48)
+docker compose -f compose.full.yaml up --build   # http://localhost:8080
+```
+
+Os repositórios `kane-web` e `mirai-code-ui` precisam ficar ao lado deste (ou apontados por `KANE_WEB_DIR` e `MIRAI_UI_DIR`); o pacote de UI
+privado é construído do fonte, nunca publicado. Construir a imagem do front exige Docker com BuildKit (o socket do Podman não tem contextos de
+build nomeados).
+
+O que conferir antes de expor:
+
+- **Chave de assinatura.** `Jwt:SigningKey` é obrigatória fora do Development e precisa ter 32 bytes ou mais; quem a tem emite sessões. Vem do
+  ambiente, nunca de arquivo versionado.
+- **Proxy e IP real.** O limite de requisições é por IP, então a Api só confia no `X-Forwarded-For` vindo das redes de
+  `ForwardedHeaders:KnownNetworks`. Sem a lista, o cabeçalho é ignorado.
+- **Token na URL.** O SignalR manda o token em `?access_token`. O nginx do `kane-web` registra só o caminho, e o log de erro fica restrito a
+  falhas críticas. Qualquer outro proxy ou CDN na frente precisa fazer o mesmo.
+- **TLS.** O compose fala HTTP puro; o TLS é da borda (Caddy, balanceador, Cloudflare). Atrás dela o `X-Forwarded-Proto` já passa.
+- **Docs.** O Scalar fica desligado fora do Development, salvo `Docs:Enabled=true`.
+- **Um Worker só.** O encerramento dos leilões e os bots pressupõem uma única instância do Worker.
 
 ## Roadmap
 
@@ -133,6 +159,7 @@ O seed de demonstração, com dados fictícios, entra junto com o bot. Os testes
 - [x] Dados do item (categoria, condição), lance automático e quem está vendo
 - [ ] Testes de concorrência com SQL Server real e testes de arquitetura
 - [x] Front-end (repositório à parte): lista e leilão ao vivo, lance automático, curva de lances, perguntas ao vendedor e página "como funciona"
+- [x] Contêineres para a pilha inteira (`compose.full.yaml`) e CI
 - [ ] Hospedagem pública
 
 Feito por [Mirai Code](https://miraicode.dev).

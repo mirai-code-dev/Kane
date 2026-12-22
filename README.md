@@ -116,7 +116,27 @@ dotnet ef database update --project src/Kane.Database
 curl -X POST http://localhost:5000/api/sessions   # 201 with the anonymous session and its token
 ```
 
-The demo seed, with fictional data, arrives together with the bot. Integration tests will start their own SQL Server through Testcontainers.
+Fictional demo data comes from the bots in the Worker, which open auctions and bid. Integration tests start their own SQL Server through Testcontainers.
+
+### The whole stack in containers
+
+`compose.full.yaml` runs SQL Server, the migration (EF bundle, runs once), the API, the Worker with the bots and the front end behind nginx. Only the front end is published; the API and the database stay on the internal network. The two secrets have no default on purpose:
+
+```bash
+cp .env.example .env     # fill SQL_PASSWORD and JWT_SIGNING_KEY (openssl rand -base64 48)
+docker compose -f compose.full.yaml up --build   # http://localhost:8080
+```
+
+The `kane-web` and `mirai-code-ui` repositories must sit next to this one (or be pointed to by `KANE_WEB_DIR` and `MIRAI_UI_DIR`); the private UI package is built from source, never published. Building the front image needs Docker with BuildKit (Podman's compose socket lacks named build contexts).
+
+What to check before exposing it:
+
+- **Signing key.** `Jwt:SigningKey` is required outside Development and must have 32 bytes or more; whoever has it can mint sessions. It comes from the environment, never from a committed file.
+- **Proxy and real IP.** The rate limit is per IP, so the API only trusts `X-Forwarded-For` from the networks listed in `ForwardedHeaders:KnownNetworks`. Without the list the header is ignored.
+- **Token in the URL.** SignalR sends the token as `?access_token`. The nginx in `kane-web` logs only the path, and the error log is limited to critical failures. Any other proxy or CDN in front must do the same.
+- **TLS.** The compose speaks plain HTTP; TLS belongs to the edge (Caddy, a load balancer, Cloudflare). Behind it, `X-Forwarded-Proto` already flows through.
+- **Docs.** Scalar stays off outside Development unless `Docs:Enabled=true`.
+- **One Worker.** Closing auctions and the bots assume a single Worker instance.
 
 ## Roadmap
 
@@ -131,6 +151,7 @@ The demo seed, with fictional data, arrives together with the bot. Integration t
 - [x] Item data (category, condition), automatic bid and who is watching
 - [ ] Concurrency tests against a real SQL Server, and architecture tests
 - [x] Front end (separate repository): live list and auction, automatic bid, bid curve, questions to the seller and a "how it works" page
+- [x] Containers for the whole stack (`compose.full.yaml`) and CI
 - [ ] Public hosting
 
 Made by [Mirai Code](https://miraicode.dev).
