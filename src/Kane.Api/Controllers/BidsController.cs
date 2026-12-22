@@ -15,7 +15,11 @@ public class BidsController(ISender sender, IAuthenticationContext auth) : Contr
 
     [HttpPost]
     [EndpointSummary("Dar lance")]
-    [EndpointDescription("Reserva do saldo o valor do lance, ou o teto quando há lance automático (maxAmount): o sistema cobre os rivais só o necessário até o teto. Repetir o mesmo lance (retentativa) devolve a resposta do primeiro. 409 se o lance não supera o atual, o leilão encerrou ou outro lance chegou antes.")]
+    [EndpointDescription(
+        "Reserva do saldo o valor do lance enquanto o participante lidera. " +
+        "Com maxAmount o lance é automático: o sistema cobre os rivais, só o necessário, até esse teto, " +
+        "e é o teto que fica reservado (a sobra volta no encerramento). " +
+        "Repetir o mesmo lance devolve a resposta do primeiro.")]
     [ProducesResponseType<Place.Response>(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -23,13 +27,16 @@ public class BidsController(ISender sender, IAuthenticationContext auth) : Contr
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> DarLance(Guid auctionId, PlaceBidRequest request, CancellationToken cancellationToken)
     {
-        var response = await sender.Send(Place.Command.For(auth.ParticipantId ?? Guid.Empty, auctionId, request.Amount, request.MaxAmount), cancellationToken);
+        var command = Place.Command.For(auth.ParticipantId ?? Guid.Empty, auctionId, request.Amount, request.MaxAmount);
+        var response = await sender.Send(command, cancellationToken);
         return StatusCode(StatusCodes.Status201Created, response);
     }
 
     [HttpGet]
     [EndpointSummary("Recuperar lances do leilão")]
-    [EndpointDescription("Os 50 lances mais recentes, do último para o primeiro.")]
+    [EndpointDescription(
+        "Os 50 lances mais recentes, do último para o primeiro, " +
+        "incluindo os que o lance automático deu em nome de alguém.")]
     [ProducesResponseType<IReadOnlyList<List.BidItem>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> RecuperarLancesDoLeilao(Guid auctionId, CancellationToken cancellationToken)

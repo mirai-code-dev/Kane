@@ -9,7 +9,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Kane.Service.Features.Bids.Place;
 
-/// <summary>Tudo na mesma transação. Corrida entre dois lances: o <c>RowVersion</c> (do leilão e dos participantes) deixa só um gravar; o outro vira 409 e tenta de novo.</summary>
+/// <summary>Tudo na mesma transação. Corrida entre dois lances: o <c>RowVersion</c> (do leilão e dos participantes) deixa só um gravar;
+/// o outro vira 409 e tenta de novo.</summary>
 public sealed class Handler(KaneDbContext db, TimeProvider clock, IAuthenticationContext auth) : ICommandHandler<Command, Response>
 {
     public async ValueTask<Response> Handle(Command command, CancellationToken ct)
@@ -78,13 +79,15 @@ public sealed class Handler(KaneDbContext db, TimeProvider clock, IAuthenticatio
             auction.CurrentBidAmount = price;
             auction.LeaderParticipantId = participantId;
             auction.LeaderMaxBid = ceiling;
-            return new Response(bid.Id, auction.Id, command.Amount, now, auction.EndsAt, participant.AvailableCredits, price, IsLeader: true);
+            return new Response(
+                bid.Id, auction.Id, command.Amount, now, auction.EndsAt, participant.AvailableCredits, price, IsLeader: true);
         }
 
         var covered = Math.Min(held, ceiling + auction.MinIncrement);
         Record(auction, rival!, covered, isAuto: true, now);
         auction.CurrentBidAmount = covered;
-        return new Response(bid.Id, auction.Id, command.Amount, now, auction.EndsAt, participant.AvailableCredits, covered, IsLeader: false);
+        return new Response(
+            bid.Id, auction.Id, command.Amount, now, auction.EndsAt, participant.AvailableCredits, covered, IsLeader: false);
     }
 
     private Bid Record(Auction auction, Participant who, long amount, bool isAuto, DateTimeOffset now)
@@ -101,14 +104,16 @@ public sealed class Handler(KaneDbContext db, TimeProvider clock, IAuthenticatio
             return;
         participant.AvailableCredits -= amount;
         // Pelo DbSet, explícito; pela navegação também entraria como Added, porque o Id é ValueGeneratedNever (ver OnModelCreating).
-        db.CreditEntries.Add(new CreditEntry { ParticipantId = participant.Id, Type = CreditEntryType.BidHold, Amount = -amount, AuctionId = auction.Id });
+        db.CreditEntries.Add(
+            new CreditEntry { ParticipantId = participant.Id, Type = CreditEntryType.BidHold, Amount = -amount, AuctionId = auction.Id });
     }
 
     private void Release(Auction auction, Participant previous, long held, long newAmount)
     {
         previous.AvailableCredits += held;
         db.Publish(new OutbidEvent(previous.Id, auction.Id, held, newAmount, held));
-        db.CreditEntries.Add(new CreditEntry { ParticipantId = previous.Id, Type = CreditEntryType.BidRelease, Amount = held, AuctionId = auction.Id });
+        db.CreditEntries.Add(
+            new CreditEntry { ParticipantId = previous.Id, Type = CreditEntryType.BidRelease, Amount = held, AuctionId = auction.Id });
     }
 
     private async ValueTask<Response> Repetido(Auction auction, Guid participantId, CancellationToken ct)
@@ -117,7 +122,8 @@ public sealed class Handler(KaneDbContext db, TimeProvider clock, IAuthenticatio
             .Where(b => b.AuctionId == auction.Id && b.ParticipantId == participantId && b.Amount == auction.CurrentBidAmount)
             .OrderByDescending(b => b.Id)
             .FirstAsync(ct);
-        var credits = await db.Participants.AsNoTracking().Where(p => p.Id == participantId).Select(p => p.AvailableCredits).SingleOrDefaultAsync(ct);
+        var credits = await db.Participants.AsNoTracking()
+            .Where(p => p.Id == participantId).Select(p => p.AvailableCredits).SingleOrDefaultAsync(ct);
         return new Response(bid.Id, auction.Id, bid.Amount, bid.PlacedAt, auction.EndsAt, credits, bid.Amount, IsLeader: true);
     }
 }

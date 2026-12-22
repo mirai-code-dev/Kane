@@ -7,8 +7,10 @@ using Mediator;
 namespace Kane.Service.Features.Bids.Place;
 
 /// <summary>
-/// <c>MaxAmount</c> liga o lance automático: o sistema cobre os lances rivais em nome de quem deu o lance, só o suficiente, até esse teto.
-/// A chave é derivada na borda de (participante, leilão, valor, teto): repetir o mesmo lance devolve a resposta do primeiro, mesmo que outro já o tenha coberto.
+/// <c>MaxAmount</c> liga o lance automático: o sistema cobre os lances rivais em nome de quem deu o lance, só o suficiente, até esse
+/// teto.
+/// A chave é derivada na borda de (participante, leilão, valor, teto): repetir o mesmo lance devolve a resposta do primeiro, mesmo que
+/// outro já o tenha coberto.
 /// </summary>
 [RequireRole(Roles.Participant)]
 public sealed record Command(Guid AuctionId, long Amount, long? MaxAmount, Guid IdempotencyKey) : ICommand<Response>, IIdempotentRequest

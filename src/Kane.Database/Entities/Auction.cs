@@ -28,7 +28,8 @@ public class Auction : Entity, IAuditColumns
     public AuctionStatus Status { get; set; } = AuctionStatus.Open;
 
     public long? CurrentBidAmount { get; set; }
-    /// <summary>Teto do lance automático do líder; é o que fica reservado do saldo dele (sem lance automático, igual ao lance atual).</summary>
+    /// <summary>Teto do lance automático do líder; é o que fica reservado do saldo dele (sem lance automático, igual ao lance
+    /// atual).</summary>
     public long? LeaderMaxBid { get; set; }
     public Guid? LeaderParticipantId { get; set; }
     public Participant? LeaderParticipant { get; set; }

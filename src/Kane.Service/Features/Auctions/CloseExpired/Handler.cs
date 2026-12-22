@@ -7,7 +7,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Kane.Service.Features.Auctions.CloseExpired;
 
-/// <summary>O valor do líder já saiu do saldo no lance: encerrar só muda o estado. Idempotente: leilão fechado não aparece na consulta.</summary>
+/// <summary>O valor do líder já saiu do saldo no lance: encerrar só muda o estado. Idempotente: leilão fechado não aparece na
+/// consulta.</summary>
 public sealed class Handler(KaneDbContext db, TimeProvider clock) : ICommandHandler<Command, Response>
 {
     public async ValueTask<Response> Handle(Command command, CancellationToken ct)
@@ -43,16 +44,21 @@ public sealed class Handler(KaneDbContext db, TimeProvider clock) : ICommandHand
         return new Response(closed);
     }
 
-    /// <summary>O líder reservou o teto; no fim paga só o preço final e a sobra volta ao saldo (atômico, como o resto do encerramento).</summary>
+    /// <summary>O líder reservou o teto; no fim paga só o preço final e a sobra volta ao saldo (atômico, como o resto do
+    /// encerramento).</summary>
     private async Task<long> ReleaseExcessAsync(Auction auction, CancellationToken ct)
     {
-        if (auction.LeaderParticipantId is not { } leaderId || auction.LeaderMaxBid is not { } ceiling || auction.CurrentBidAmount is not { } price || ceiling <= price)
+        if (auction.LeaderParticipantId is not { } leaderId
+            || auction.LeaderMaxBid is not { } ceiling
+            || auction.CurrentBidAmount is not { } price
+            || ceiling <= price)
             return 0;
 
         var excess = ceiling - price;
         await db.Participants.Where(p => p.Id == leaderId)
             .ExecuteUpdateAsync(s => s.SetProperty(p => p.AvailableCredits, p => p.AvailableCredits + excess), ct);
-        db.CreditEntries.Add(new CreditEntry { ParticipantId = leaderId, Type = CreditEntryType.BidRelease, Amount = excess, AuctionId = auction.Id });
+        db.CreditEntries.Add(
+            new CreditEntry { ParticipantId = leaderId, Type = CreditEntryType.BidRelease, Amount = excess, AuctionId = auction.Id });
         return excess;
     }
 }

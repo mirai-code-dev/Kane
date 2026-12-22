@@ -15,7 +15,9 @@ public class SessionsController(ISender sender) : ControllerBase
     [AllowAnonymous]
     [EnableRateLimiting(RateLimiting.SessionsPolicy)]
     [EndpointSummary("Iniciar sessão")]
-    [EndpointDescription("Cria uma sessão anônima de demonstração, com saldo fictício, e devolve o token.")]
+    [EndpointDescription(
+        "Cria um participante anônimo, com nome gerado e saldo fictício, e devolve o token da sessão. " +
+        "Não há e-mail nem senha, e a sessão expira em cerca de 24 horas.")]
     [ProducesResponseType<Start.Response>(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> IniciarSessao(CancellationToken cancellationToken)

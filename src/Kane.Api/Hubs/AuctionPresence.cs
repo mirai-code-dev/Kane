@@ -1,6 +1,7 @@
 namespace Kane.Api.Hubs;
 
-/// <summary>Quem está com a tela do leilão aberta. Em memória, como o resto do tempo real: pressupõe UMA instância do Api. Conta participantes, não abas.</summary>
+/// <summary>Quem está com a tela do leilão aberta. Em memória, como o resto do tempo real: pressupõe UMA instância do Api. Conta
+/// participantes, não abas.</summary>
 public sealed class AuctionPresence
 {
     private readonly Lock _gate = new();
