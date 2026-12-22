@@ -11,5 +11,5 @@ public interface IAuthenticationContext
     /// <summary>Id do participante da sessão anônima; nulo quando não autenticado.</summary>
     Guid? ParticipantId { get; }
 
-    bool HasPermission(string permission);
+    bool HasRole(string role);
 }

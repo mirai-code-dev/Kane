@@ -23,8 +23,10 @@ There is no results section: without a real measurement it does not exist. When 
 ## Business rules
 
 - **Anonymous session.** One click creates a participant with a generated name and a short-lived JWT. No email, no password, no personal data.
-- **Fictional credits.** Each session starts with a fixed balance. The leading bid's amount is held and returned when another participant outbids it. The session expires after about 24 hours and the Worker deletes it.
-- **Anti-sniping.** A bid close to the end extends the auction.
+- **Fictional credits.** Each session starts with a fixed balance. The session expires after about 24 hours and the Worker deletes it.
+- **Reserved balance.** While a participant leads, that amount is held. One balance can lead only one auction at a time, so it cannot win two concurrent auctions it could pay for only once.
+- **Anti-sniping, per auction.** A bid in the last N seconds pushes the end by M seconds (30 and 30 by default; 0 and 0 turns it off). Only the auction's creator sets N and M.
+- **Roles.** A session carries a role (`participant`; the Worker and bot use `system`). Use cases require roles, not one permission per action.
 - **Server clock.** The client only displays the countdown; the server closes the auction.
 
 ## Stack
@@ -41,7 +43,7 @@ Common  ->  Database  ->  Service  ->  Infrastructure  ->  Api | Worker
 
 | Project | Role |
 |---|---|
-| `Kane.Common` | Dependency-free kernel: enums, constants (such as permissions) and pure helpers. |
+| `Kane.Common` | Dependency-free kernel: enums, constants (such as roles) and pure helpers. |
 | `Kane.Database` | `DbContext`, entities, configurations and migrations. It describes how data is stored and decides no rules. |
 | `Kane.Service` | Where the rules live. A folder under `Features/` is one use case, with `Command`, `Handler`, `Response`, `Validator` and `Mapper`. |
 | `Kane.Infrastructure` | Implementations of the ports the core declares (SDKs and external services). |
@@ -54,7 +56,7 @@ Every Command and Query goes through the same behaviors, in this order (the firs
 | # | Behavior | What it guarantees |
 |---|---|---|
 | 1 | `NestedRequestGuard` | A handler never calls another handler. Shared logic becomes a service. |
-| 2 | `Authorization` | No permission, no work done. Every request declares `[RequirePermission]` or `[AnonymousAccess]`; with neither, it is denied. |
+| 2 | `Authorization` | No role, no work done. Every request declares `[RequireRole]` or `[AnonymousAccess]`; with neither, it is denied. |
 | 3 | `Validation` | An invalid request never opens a transaction. Responds 400 with errors per field. |
 | 4 | `Transaction` | A Command opens a transaction, the handler runs, there is a single `SaveChanges`, then commit. A unique-index violation becomes 409. |
 
@@ -67,6 +69,10 @@ The order is a mechanism, not a preference: swapping two lines switches off a gu
 **Source-generated Mediator instead of MediatR.** Gains: no runtime reflection, a missing handler is a compile error, and there is no commercial license to track. Loses: MediatR has a much larger ecosystem and more examples.
 
 **Authorization in the pipeline, default-deny.** The attribute sits on the Command/Query and the behavior enforces it, so a use case is protected on any host (the API and the Worker's bot). Gains: forgetting the attribute fails loudly instead of opening the use case. Loses: every request, even public ones, needs a declaration. The alternative, an ASP.NET filter, is simpler but only protects HTTP.
+
+**Roles instead of one permission per action.** A token carries a role (`participant`, `system`) and a use case lists the roles allowed (`[RequireRole(Roles.Participant)]`). Gains: the catalog stays small as use cases grow, and who can do what reads straight from the attributes. Loses: a role is coarse; "only the creator" is a rule about the data, so it lives in the handler. Per-action permissions would make sense once roles need fine exceptions.
+
+**Reserved balance instead of checking the balance only at close.** Gains: a balance cannot lead several auctions it could pay for only once. Loses: more writes per bid (reserve the new leader, release the old one), all in the same transaction. Checking only at close is simpler, but lets one balance "win" twice.
 
 **Anonymous session instead of sign-up.** Gains: no personal data, no privacy-law exposure, and the demo starts in one click. Loses: no history between visits. Optional sign-up remains a possible evolution.
 

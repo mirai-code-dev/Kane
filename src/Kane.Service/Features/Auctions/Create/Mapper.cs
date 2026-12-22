@@ -8,8 +8,11 @@ namespace Kane.Service.Features.Auctions.Create;
 public static partial class Mapper
 {
     /// <summary>Normalização à mão: tira espaços do texto e transforma a duração em data de fim.</summary>
-    public static Auction ToEntity(Command command, DateTimeOffset now) => new()
+    public static Auction ToEntity(Command command, Guid creatorId, DateTimeOffset now) => new()
     {
+        CreatorParticipantId = creatorId,
+        AntiSnipingWindowSeconds = command.AntiSnipingWindowSeconds,
+        AntiSnipingExtensionSeconds = command.AntiSnipingExtensionSeconds,
         Title = command.Title.Trim(),
         Description = string.IsNullOrWhiteSpace(command.Description) ? null : command.Description.Trim(),
         StartingPrice = command.StartingPrice,
@@ -19,6 +22,7 @@ public static partial class Mapper
 
     // Leilão recém-criado: lance, líder e encerramento ainda não existem, e o resto é interno.
     [MapperIgnoreSource(nameof(Auction.CurrentBidAmount))]
+    [MapperIgnoreSource(nameof(Auction.CreatorParticipant))]
     [MapperIgnoreSource(nameof(Auction.LeaderParticipantId))]
     [MapperIgnoreSource(nameof(Auction.LeaderParticipant))]
     [MapperIgnoreSource(nameof(Auction.ClosedAt))]

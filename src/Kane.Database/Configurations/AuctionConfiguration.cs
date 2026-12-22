@@ -18,6 +18,8 @@ public class AuctionConfiguration : IEntityTypeConfiguration<Auction>
             .HasMaxLength(20).IsUnicode(false).IsRequired();
         builder.Property(x => x.RowVersion).IsRowVersion();
 
+        builder.HasOne(x => x.CreatorParticipant).WithMany()
+            .HasForeignKey(x => x.CreatorParticipantId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(x => x.LeaderParticipant).WithMany()
             .HasForeignKey(x => x.LeaderParticipantId).OnDelete(DeleteBehavior.Restrict);
 

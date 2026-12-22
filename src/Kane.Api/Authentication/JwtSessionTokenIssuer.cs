@@ -22,7 +22,7 @@ public sealed class JwtSessionTokenIssuer(JwtSettings settings, SymmetricSecurit
             Claims = new Dictionary<string, object>
             {
                 [AuthClaims.Subject] = participantId.ToString(),
-                [AuthClaims.Permission] = Permissions.Participant,
+                [AuthClaims.Role] = new[] { Roles.Participant },
             },
         };
         return _handler.CreateToken(descriptor);

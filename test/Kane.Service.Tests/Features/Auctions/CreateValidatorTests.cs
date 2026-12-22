@@ -39,4 +39,27 @@ public sealed class CreateValidatorTests
     [InlineData(Validator.MinDurationMinutes)]
     [InlineData(Validator.MaxDurationMinutes)]
     public void Duracao_nos_limites_passa(int minutes) => Assert.True(Sut.Validate(Valid with { DurationMinutes = minutes }).IsValid);
+
+    [Fact]
+    public void Anti_sniping_padrao_e_30_e_30()
+    {
+        Assert.Equal(30, Valid.AntiSnipingWindowSeconds);
+        Assert.Equal(30, Valid.AntiSnipingExtensionSeconds);
+    }
+
+    [Fact]
+    public void Anti_sniping_pode_ser_desligado() =>
+        Assert.True(Sut.Validate(Valid with { AntiSnipingWindowSeconds = 0, AntiSnipingExtensionSeconds = 0 }).IsValid);
+
+    [Theory]
+    [InlineData(0, 30)]
+    [InlineData(30, 0)]
+    public void Anti_sniping_com_so_um_lado_falha(int window, int extension) =>
+        Assert.False(Sut.Validate(Valid with { AntiSnipingWindowSeconds = window, AntiSnipingExtensionSeconds = extension }).IsValid);
+
+    [Theory]
+    [InlineData(-1, 30)]
+    [InlineData(30, Validator.MaxAntiSnipingSeconds + 1)]
+    public void Anti_sniping_fora_da_faixa_falha(int window, int extension) =>
+        Assert.False(Sut.Validate(Valid with { AntiSnipingWindowSeconds = window, AntiSnipingExtensionSeconds = extension }).IsValid);
 }

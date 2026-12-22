@@ -4,5 +4,5 @@ namespace Kane.Api.Authentication;
 internal static class AuthClaims
 {
     public const string Subject = "sub";
-    public const string Permission = "permission";
+    public const string Role = "role";
 }

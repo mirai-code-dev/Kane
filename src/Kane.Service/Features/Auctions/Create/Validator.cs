@@ -6,6 +6,7 @@ public sealed class Validator : AbstractValidator<Command>
 {
     public const int MinDurationMinutes = 1;
     public const int MaxDurationMinutes = 24 * 60;
+    public const int MaxAntiSnipingSeconds = 600;
 
     public Validator()
     {
@@ -15,5 +16,11 @@ public sealed class Validator : AbstractValidator<Command>
         RuleFor(x => x.StartingPrice).GreaterThan(0);
         RuleFor(x => x.MinIncrement).GreaterThan(0);
         RuleFor(x => x.DurationMinutes).InclusiveBetween(MinDurationMinutes, MaxDurationMinutes);
+        RuleFor(x => x.AntiSnipingWindowSeconds).InclusiveBetween(0, MaxAntiSnipingSeconds);
+        RuleFor(x => x.AntiSnipingExtensionSeconds).InclusiveBetween(0, MaxAntiSnipingSeconds);
+        // Janela sem extensão (ou o inverso) não faz nada: ou os dois ligam, ou os dois desligam.
+        RuleFor(x => x).Must(x => (x.AntiSnipingWindowSeconds == 0) == (x.AntiSnipingExtensionSeconds == 0))
+            .WithName(nameof(Command.AntiSnipingExtensionSeconds))
+            .WithMessage("Janela e extensão do anti-sniping devem ser ambas zero ou ambas positivas.");
     }
 }

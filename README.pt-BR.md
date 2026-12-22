@@ -23,8 +23,10 @@ Não há seção de resultado: sem medição real, ela não existe. Quando houve
 ## Regras de negócio
 
 - **Sessão anônima.** Um clique cria um participante com nome gerado e um JWT curto. Sem e-mail, sem senha, sem dado pessoal.
-- **Créditos fictícios.** Cada sessão começa com um saldo fixo. O lance líder fica reservado e volta quando outro participante o cobre. A sessão expira em cerca de 24 horas e o Worker a apaga.
-- **Anti-sniping.** Lance perto do fim estende o leilão.
+- **Créditos fictícios.** Cada sessão começa com um saldo fixo. A sessão expira em cerca de 24 horas e o Worker a apaga.
+- **Saldo reservado.** Enquanto um participante lidera, o valor fica reservado. Um mesmo saldo só lidera um leilão por vez, então não "vence" dois leilões simultâneos que só poderia pagar uma vez.
+- **Anti-sniping, por leilão.** Lance nos últimos N segundos empurra o fim em M segundos (30 e 30 por padrão; 0 e 0 desliga). Só o criador do leilão define N e M.
+- **Cargos.** A sessão carrega um cargo (`participant`; o Worker e o bot usam `system`). Os casos de uso exigem cargos, não uma permissão por ação.
 - **Relógio do servidor.** O cliente só mostra a contagem; quem encerra é o servidor.
 
 ## Stack
@@ -41,7 +43,7 @@ Common  ->  Database  ->  Service  ->  Infrastructure  ->  Api | Worker
 
 | Projeto | Papel |
 |---|---|
-| `Kane.Common` | Kernel sem referências: enums, constantes (como as permissões) e helpers puros. |
+| `Kane.Common` | Kernel sem referências: enums, constantes (como os cargos) e helpers puros. |
 | `Kane.Database` | `DbContext`, entidades, configurações e migrations. Não decide regra, só descreve como os dados são guardados. |
 | `Kane.Service` | Onde mora a regra. Uma pasta em `Features/` é um caso de uso, com `Command`, `Handler`, `Response`, `Validator` e `Mapper`. |
 | `Kane.Infrastructure` | Implementação das portas que o núcleo declara (SDKs e serviços externos). |
@@ -54,7 +56,7 @@ Todo Command e Query passa pelos mesmos behaviors, nesta ordem (o primeiro é o 
 | # | Behavior | O que garante |
 |---|---|---|
 | 1 | `NestedRequestGuard` | Um handler nunca chama outro handler. A lógica comum vira um service. |
-| 2 | `Authorization` | Sem permissão não se gasta nada. Todo request declara `[RequirePermission]` ou `[AnonymousAccess]`; sem nenhum dos dois, é negado. |
+| 2 | `Authorization` | Sem cargo não se gasta nada. Todo request declara `[RequireRole]` ou `[AnonymousAccess]`; sem nenhum dos dois, é negado. |
 | 3 | `Validation` | Request inválido não abre transação. Responde 400 com os erros por campo. |
 | 4 | `Transaction` | Command abre uma transação, o handler roda, há um único `SaveChanges` e o commit. Violação de índice único vira 409. |
 
@@ -67,6 +69,10 @@ A ordem é mecanismo, não preferência: trocar duas linhas desliga uma garantia
 **Mediator por source generator em vez de MediatR.** Ganha: sem reflexão em tempo de execução, handler que falta vira erro de compilação, e não há licença comercial para controlar. Perde: o ecossistema e os exemplos do MediatR são bem maiores.
 
 **Autorização no pipeline, negando por padrão.** O atributo fica no Command/Query e o behavior confere, então o caso de uso é protegido em qualquer host (a API e o bot do Worker). Ganha: esquecer o atributo falha alto em vez de abrir o caso de uso. Perde: toda request, até as públicas, precisa de uma declaração. A alternativa, um filter do ASP.NET, é mais simples, mas só protege HTTP.
+
+**Cargos em vez de uma permissão por ação.** O token carrega um cargo (`participant`, `system`) e o caso de uso lista os cargos aceitos (`[RequireRole(Roles.Participant)]`). Ganha: o catálogo continua pequeno conforme os casos de uso crescem, e quem pode o quê se lê direto nos atributos. Perde: um cargo é grosso; "só o criador" é regra sobre o dado, então fica no handler. Permissões por ação fariam sentido quando os cargos precisassem de exceções finas.
+
+**Saldo reservado em vez de conferir só no encerramento.** Ganha: um saldo não lidera vários leilões que só poderia pagar uma vez. Perde: mais escritas por lance (reservar o novo líder, liberar o antigo), todas na mesma transação. Conferir só no fim é mais simples, mas deixa um saldo "vencer" duas vezes.
 
 **Sessão anônima em vez de cadastro.** Ganha: nenhum dado pessoal, nada de LGPD, e o demo começa em um clique. Perde: não há histórico entre visitas. Cadastro opcional fica como evolução possível.
 

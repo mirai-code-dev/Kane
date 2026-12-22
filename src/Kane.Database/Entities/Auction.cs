@@ -12,6 +12,14 @@ public class Auction : IAuditColumns
     public long MinIncrement { get; set; }
     /// <summary>Fim previsto; o relógio é sempre o do servidor e o anti-sniping empurra esta data.</summary>
     public DateTimeOffset EndsAt { get; set; }
+    /// <summary>Quem abriu o leilão; só ele configura as regras dele.</summary>
+    public Guid CreatorParticipantId { get; set; }
+    public Participant? CreatorParticipant { get; set; }
+
+    /// <summary>Anti-sniping: lance nos últimos N segundos empurra o fim em M segundos. Zero nos dois desliga.</summary>
+    public int AntiSnipingWindowSeconds { get; set; }
+    public int AntiSnipingExtensionSeconds { get; set; }
+
     public AuctionStatus Status { get; set; } = AuctionStatus.Open;
 
     /// <summary>Lance líder (nulo enquanto não há lances).</summary>

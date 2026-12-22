@@ -13,5 +13,5 @@ public sealed class HttpAuthenticationContext(IHttpContextAccessor accessor) : I
 
     public Guid? ParticipantId => Guid.TryParse(User?.FindFirstValue(AuthClaims.Subject), out var id) ? id : null;
 
-    public bool HasPermission(string permission) => User?.HasClaim(AuthClaims.Permission, permission) == true;
+    public bool HasRole(string role) => User?.HasClaim(AuthClaims.Role, role) == true;
 }

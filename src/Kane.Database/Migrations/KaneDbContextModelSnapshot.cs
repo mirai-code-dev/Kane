@@ -28,11 +28,20 @@ namespace Kane.Database.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("AntiSnipingExtensionSeconds")
+                        .HasColumnType("int");
+
+                    b.Property<int>("AntiSnipingWindowSeconds")
+                        .HasColumnType("int");
+
                     b.Property<DateTimeOffset?>("ClosedAt")
                         .HasColumnType("datetimeoffset");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("CreatorParticipantId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<long?>("CurrentBidAmount")
                         .HasColumnType("bigint");
@@ -74,6 +83,8 @@ namespace Kane.Database.Migrations
                         .HasColumnType("datetimeoffset");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CreatorParticipantId");
 
                     b.HasIndex("LeaderParticipantId");
 
@@ -186,10 +197,18 @@ namespace Kane.Database.Migrations
 
             modelBuilder.Entity("Kane.Database.Entities.Auction", b =>
                 {
+                    b.HasOne("Kane.Database.Entities.Participant", "CreatorParticipant")
+                        .WithMany()
+                        .HasForeignKey("CreatorParticipantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Kane.Database.Entities.Participant", "LeaderParticipant")
                         .WithMany()
                         .HasForeignKey("LeaderParticipantId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("CreatorParticipant");
 
                     b.Navigation("LeaderParticipant");
                 });

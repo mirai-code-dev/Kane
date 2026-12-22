@@ -10,15 +10,14 @@ public sealed record PublicQuery : IQuery<int>;
 [AnonymousAccess]
 public sealed record AnonymousQuery : IQuery<int>;
 
-[RequirePermission("things.read")]
+[RequireRole("reader")]
 public sealed record ProtectedQuery : IQuery<int>;
 
-[RequirePermission("things.read")]
-[RequirePermission("things.write")]
-public sealed record TwoPermissionsQuery : IQuery<int>;
+[RequireRole("reader", "writer")]
+public sealed record EitherRoleQuery : IQuery<int>;
 
 [AnonymousAccess]
-[RequirePermission("things.read")]
+[RequireRole("reader")]
 public sealed record ContradictoryQuery : IQuery<int>;
 
 public sealed record NamedQuery(string? Name, int Age) : IQuery<int>;
@@ -33,11 +32,11 @@ public sealed class NamedQueryAgeValidator : AbstractValidator<NamedQuery>
     public NamedQueryAgeValidator() => RuleFor(x => x.Age).GreaterThan(0).WithMessage("Idade inválida.");
 }
 
-public sealed class FakeAuthenticationContext(bool isAuthenticated, params string[] permissions) : IAuthenticationContext
+public sealed class FakeAuthenticationContext(bool isAuthenticated, params string[] roles) : IAuthenticationContext
 {
     public bool IsAuthenticated { get; } = isAuthenticated;
     public Guid? ParticipantId { get; } = isAuthenticated ? Guid.NewGuid() : null;
-    public bool HasPermission(string permission) => permissions.Contains(permission);
+    public bool HasRole(string role) => roles.Contains(role);
 }
 
 /// <summary>Registra se o próximo elo do pipeline foi chamado.</summary>

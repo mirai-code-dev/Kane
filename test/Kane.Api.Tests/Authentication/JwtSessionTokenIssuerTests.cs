@@ -21,7 +21,7 @@ public class JwtSessionTokenIssuerTests
     };
 
     [Fact]
-    public async Task Token_carries_participant_id_and_permissions_and_expires_with_the_session()
+    public async Task Token_carries_participant_id_and_roles_and_expires_with_the_session()
     {
         var id = Guid.NewGuid();
         var expiresAt = DateTimeOffset.UtcNow.AddHours(24);
@@ -32,7 +32,7 @@ public class JwtSessionTokenIssuerTests
         Assert.True(result.IsValid);
         var jwt = (JsonWebToken)result.SecurityToken;
         Assert.Equal(id.ToString(), jwt.Subject);
-        Assert.Equal(Permissions.Participant, jwt.Claims.Where(c => c.Type == "permission").Select(c => c.Value));
+        Assert.Equal([Roles.Participant], jwt.Claims.Where(c => c.Type == "role").Select(c => c.Value));
         Assert.True(Math.Abs((jwt.ValidTo - expiresAt.UtcDateTime).TotalSeconds) < 2);
     }
 

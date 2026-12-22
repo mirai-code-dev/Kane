@@ -7,4 +7,7 @@ public sealed record Response(
     long StartingPrice,
     long MinIncrement,
     DateTimeOffset EndsAt,
+    int AntiSnipingWindowSeconds,
+    int AntiSnipingExtensionSeconds,
+    Guid CreatorParticipantId,
     string Status);

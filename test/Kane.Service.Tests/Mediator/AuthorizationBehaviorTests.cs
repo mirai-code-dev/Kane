@@ -22,7 +22,7 @@ public class AuthorizationBehaviorTests
     {
         var next = new NextProbe<PublicQuery>();
         await Assert.ThrowsAsync<InternalException>(async () =>
-            await Run(new PublicQuery(), new FakeAuthenticationContext(true, "things.read"), next));
+            await Run(new PublicQuery(), new FakeAuthenticationContext(true, "reader"), next));
         Assert.Equal(0, next.Calls);
     }
 
@@ -31,7 +31,7 @@ public class AuthorizationBehaviorTests
     {
         var next = new NextProbe<ContradictoryQuery>();
         await Assert.ThrowsAsync<InternalException>(async () =>
-            await Run(new ContradictoryQuery(), new FakeAuthenticationContext(true, "things.read"), next));
+            await Run(new ContradictoryQuery(), new FakeAuthenticationContext(true, "reader"), next));
         Assert.Equal(0, next.Calls);
     }
 
@@ -46,7 +46,7 @@ public class AuthorizationBehaviorTests
     }
 
     [Fact]
-    public async Task Missing_permission_is_403()
+    public async Task Missing_role_is_403()
     {
         var next = new NextProbe<ProtectedQuery>();
         var ex = await Assert.ThrowsAsync<ForbiddenException>(async () =>
@@ -56,22 +56,23 @@ public class AuthorizationBehaviorTests
     }
 
     [Fact]
-    public async Task Permission_present_passes()
+    public async Task Role_present_passes()
     {
         var next = new NextProbe<ProtectedQuery>();
-        var result = await Run(new ProtectedQuery(), new FakeAuthenticationContext(true, "things.read"), next);
+        var result = await Run(new ProtectedQuery(), new FakeAuthenticationContext(true, "reader"), next);
         Assert.Equal(42, result);
         Assert.Equal(1, next.Calls);
     }
 
     [Fact]
-    public async Task All_declared_permissions_are_required()
+    public async Task Any_listed_role_is_enough()
     {
-        var next = new NextProbe<TwoPermissionsQuery>();
+        var next = new NextProbe<EitherRoleQuery>();
         await Assert.ThrowsAsync<ForbiddenException>(async () =>
-            await Run(new TwoPermissionsQuery(), new FakeAuthenticationContext(true, "things.read"), next));
+            await Run(new EitherRoleQuery(), new FakeAuthenticationContext(true, "other"), next));
 
-        await Run(new TwoPermissionsQuery(), new FakeAuthenticationContext(true, "things.read", "things.write"), next);
-        Assert.Equal(1, next.Calls);
+        await Run(new EitherRoleQuery(), new FakeAuthenticationContext(true, "writer"), next);
+        await Run(new EitherRoleQuery(), new FakeAuthenticationContext(true, "reader"), next);
+        Assert.Equal(2, next.Calls);
     }
 }
