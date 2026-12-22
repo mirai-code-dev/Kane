@@ -23,7 +23,7 @@ Não há seção de resultado: sem medição real, ela não existe. Quando houve
 ## Regras de negócio
 
 - **Sessão anônima.** Um clique cria um participante com nome gerado e um JWT curto. Sem e-mail, sem senha, sem dado pessoal.
-- **Créditos fictícios.** Cada sessão começa com um saldo fixo. A sessão expira em cerca de 24 horas e o Worker a apaga.
+- **Créditos fictícios.** Cada sessão começa com um saldo fixo. A sessão expira em cerca de 24 horas, e o Worker a apaga quando nada mais aponta para ela (ver Trade-offs).
 - **Saldo reservado.** Enquanto um participante lidera, o valor fica reservado. Um mesmo saldo só lidera um leilão por vez, então não "vence" dois leilões simultâneos que só poderia pagar uma vez.
 - **Anti-sniping, por leilão.** Lance nos últimos N segundos empurra o fim em M segundos (30 e 30 por padrão; 0 e 0 desliga). Só o criador do leilão define N e M.
 - **Cargos.** A sessão carrega um cargo (`participant`; o Worker e o bot usam `system`). Os casos de uso exigem cargos, não uma permissão por ação.
@@ -78,6 +78,10 @@ A ordem é mecanismo, não preferência: trocar duas linhas desliga uma garantia
 
 **Outbox com dispatcher em vez de publicar logo depois do commit.** O caso de uso grava o evento na mesma transação da mudança, e um dispatcher no Api lê a tabela e empurra por SignalR. Ganha: nenhum evento perdido ou fantasma se o processo cair entre o commit e a publicação, e os eventos gravados pelo Worker (leilão encerrado) chegam ao navegador sem ligação entre os dois processos. Perde: cerca de 250 ms de atraso por causa do polling, e pressupõe uma única instância do Api; com várias, cada uma só alcança os próprios clientes, e o caminho é um backplane (Redis ou Azure SignalR) mais a reivindicação das mensagens no banco. Publicar em memória depois do commit é mais simples, mas só vale para eventos que o próprio Api causou.
 
+**Bots são participantes de verdade e passam pelos mesmos casos de uso.** O Worker mantém alguns bots (chamados "Bot ...", para ninguém confundir com pessoas) que criam leilões e dão lances, então quem chega sozinho encontra uma casa de leilões viva. Uma `BotStrategy` pura decide o que fazer; o Worker executa cada jogada pelos mesmos casos de uso `Create` e `Place`, como um participante (`ActAs`). Ganha: o bot nunca fura uma regra que uma pessoa respeita (leilão próprio, saldo, lance mínimo), e a demonstração exercita o caminho real, inclusive a concorrência. Perde: o bot gera carga e linhas, por isso tem expurgo de extrato e recarga próprios. Um bot que escrevesse direto nas tabelas seria mais simples e barato, mas não provaria nada.
+
+**A limpeza segue as referências, em ordem.** Leilão encerrado sai depois de um dia (os lances vão junto); sessão vencida só sai quando nenhum lance, leilão ou liderança aponta para ela; bot nunca sai. O extrato de créditos mantém as linhas quando um leilão é apagado (o vínculo vira nulo), então o saldo continua se explicando pelo extrato. Apagar a sessão vencida de uma vez exigiria apagar em cascata o extrato de outros participantes ou quebrar o histórico de um leilão.
+
 **Ids gerados no código (base `Entity`), com `ValueGeneratedNever`.** Toda entidade recebe um Guid sequencial quando é instanciada, então o handler pode usar `bid.Id` num evento ou token antes de qualquer gravação. O modelo também avisa o EF Core de que o banco nunca gera a chave. Sem isso, o EF presume que uma entidade com a chave já preenchida, adicionada pela navegação de um pai rastreado, é uma linha existente, e emite UPDATE em vez de INSERT; o sintoma foi um falso 409. Ganha: o Id é conhecido na hora, é testável sem banco, e o palpite INSERT/UPDATE some. Perde: a classe precisa herdar de `Entity` (um teste de arquitetura confere), e chaves derivadas dos dados, como as de idempotência, ficam de fora. Deixar o EF gerar o Id no `Add` (`SequentialGuidValueGenerator`) não exige classe base, mas o Id só existe depois do `Add`.
 
 **Chave de idempotência derivada dos dados, não gerada pelo cliente.** No lance, a chave é um hash de (participante, leilão, valor), montado na borda da API. Ganha: a retentativa sempre gera a mesma chave sem o cliente guardar nada, e a chave nunca depende de relógio, porque a retentativa acontece em outro horário. Uma retentativa atrasada (depois de o participante já ter sido coberto) devolve a resposta original em vez de um 409 confuso. Perde: não distingue repetição deliberada de retentativa, o que aqui não importa, pois dois lances iguais nunca são válidos. Uma chave gerada uma vez pelo cliente (cabeçalho `Idempotency-Key`) é a escolha certa quando os mesmos dados podem acontecer duas vezes de verdade, como pagar o mesmo valor à mesma pessoa.
@@ -117,7 +121,7 @@ O seed de demonstração, com dados fictícios, entra junto com o bot. Os testes
 - [x] Encerrar leilão (Worker) e buscar com paginação
 - [x] Outbox transacional e SignalR para o tempo real (novo lance, lance coberto, leilão encerrado)
 - [x] Idempotência em dois níveis (chave derivada dos dados) e expurgo de chaves e eventos antigos
-- [ ] Bot e limpeza de sessões no Worker
+- [x] Bot e limpeza de sessões vencidas e leilões antigos no Worker
 - [ ] Testes de concorrência com SQL Server real e testes de arquitetura
 - [ ] Front-end e hospedagem pública
 

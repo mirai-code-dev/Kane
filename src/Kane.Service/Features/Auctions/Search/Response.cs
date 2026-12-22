@@ -5,6 +5,7 @@ public sealed record AuctionSummary(
     string Title,
     string? Description,
     long StartingPrice,
+    long MinIncrement,
     long? CurrentBidAmount,
     long NextMinimumBid,
     DateTimeOffset EndsAt,

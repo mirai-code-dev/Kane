@@ -6,6 +6,6 @@ namespace Kane.Service.Features.Auctions.Search;
 public static class Mapper
 {
     public static AuctionSummary ToSummary(Auction a) => new(
-        a.Id, a.Title, a.Description, a.StartingPrice, a.CurrentBidAmount, a.NextMinimumBid(),
+        a.Id, a.Title, a.Description, a.StartingPrice, a.MinIncrement, a.CurrentBidAmount, a.NextMinimumBid(),
         a.EndsAt, a.Status.Value, a.CreatorParticipantId, a.LeaderParticipantId);
 }

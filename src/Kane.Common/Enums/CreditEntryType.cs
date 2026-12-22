@@ -12,5 +12,8 @@ public sealed class CreditEntryType : SmartEnum<CreditEntryType, string>
     /// <summary>Reserva devolvida quando outro participante cobriu o lance (positivo).</summary>
     public static readonly CreditEntryType BidRelease = new(nameof(BidRelease), "BidRelease");
 
+    /// <summary>Recarga do saldo de um bot, para ele continuar jogando (positivo).</summary>
+    public static readonly CreditEntryType Refill = new(nameof(Refill), "Refill");
+
     private CreditEntryType(string name, string value) : base(name, value) { }
 }

@@ -1,4 +1,3 @@
-using Kane.Common.Idempotency;
 using Kane.Service.Infrastructure;
 using Mediator;
 using Microsoft.AspNetCore.Mvc;
@@ -23,9 +22,7 @@ public class BidsController(ISender sender, IAuthenticationContext auth) : Contr
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> DarLance(Guid auctionId, PlaceBidRequest request, CancellationToken cancellationToken)
     {
-        // A borda deriva a chave dos dados: a mesma pessoa, no mesmo leilão, com o mesmo valor, é a mesma operação.
-        var key = IdempotencyKeys.Derive("PlaceBid", auth.ParticipantId ?? Guid.Empty, auctionId, request.Amount);
-        var response = await sender.Send(new Place.Command(auctionId, request.Amount, key), cancellationToken);
+        var response = await sender.Send(Place.Command.For(auth.ParticipantId ?? Guid.Empty, auctionId, request.Amount), cancellationToken);
         return StatusCode(StatusCodes.Status201Created, response);
     }
 }

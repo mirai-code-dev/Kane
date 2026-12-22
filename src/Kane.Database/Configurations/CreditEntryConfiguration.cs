@@ -17,8 +17,9 @@ public class CreditEntryConfiguration : IEntityTypeConfiguration<CreditEntry>
 
         builder.HasOne(x => x.Participant).WithMany(x => x.CreditEntries)
             .HasForeignKey(x => x.ParticipantId).OnDelete(DeleteBehavior.Cascade);
+        // Apagar um leilão antigo não apaga o extrato de ninguém: a linha perde só o vínculo, e o saldo continua se explicando.
         builder.HasOne(x => x.Auction).WithMany()
-            .HasForeignKey(x => x.AuctionId).OnDelete(DeleteBehavior.Restrict);
+            .HasForeignKey(x => x.AuctionId).OnDelete(DeleteBehavior.SetNull);
 
         builder.HasIndex(x => x.ParticipantId).HasDatabaseName("IX_CreditEntries_ParticipantId");
     }

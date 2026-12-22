@@ -18,8 +18,9 @@ public sealed class KaneApiFactory : WebApplicationFactory<Program>, IAsyncLifet
     public async ValueTask InitializeAsync()
     {
         await _sql.StartAsync();
-        using var scope = Services.CreateScope();
-        await scope.ServiceProvider.GetRequiredService<KaneDbContext>().Database.MigrateAsync();
+        // Migra ANTES de subir o host: acessar Services já inicia o dispatcher do outbox, que não pode olhar um banco sem tabelas.
+        await using var db = new KaneDbContext(new DbContextOptionsBuilder<KaneDbContext>().UseSqlServer(_sql.GetConnectionString()).Options);
+        await db.Database.MigrateAsync();
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)

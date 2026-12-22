@@ -19,7 +19,7 @@ public sealed class MaintenanceService(IServiceScopeFactory scopes, ILogger<Main
                 {
                     await using var scope = scopes.CreateAsyncScope();
                     var result = await scope.ServiceProvider.GetRequiredService<ISender>().Send(new Command(), stoppingToken);
-                    logger.LogInformation("Expurgo: {Keys} chaves de idempotência e {Messages} eventos do outbox.", result.IdempotencyKeysRemoved, result.OutboxMessagesRemoved);
+                    logger.LogInformation("Expurgo: {Keys} chaves, {Messages} eventos, {Auctions} leilões, {Participants} sessões e {Bot} lançamentos de bot.", result.IdempotencyKeysRemoved, result.OutboxMessagesRemoved, result.AuctionsRemoved, result.ParticipantsRemoved, result.BotLedgerEntriesRemoved);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {

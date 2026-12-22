@@ -25,7 +25,6 @@ namespace Kane.Database.Migrations
             modelBuilder.Entity("Kane.Database.Entities.Auction", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("AntiSnipingExtensionSeconds")
@@ -97,7 +96,6 @@ namespace Kane.Database.Migrations
             modelBuilder.Entity("Kane.Database.Entities.Bid", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<long>("Amount")
@@ -127,7 +125,6 @@ namespace Kane.Database.Migrations
             modelBuilder.Entity("Kane.Database.Entities.CreditEntry", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<long>("Amount")
@@ -181,7 +178,6 @@ namespace Kane.Database.Migrations
             modelBuilder.Entity("Kane.Database.Entities.OutboxMessage", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("Attempts")
@@ -215,7 +211,6 @@ namespace Kane.Database.Migrations
             modelBuilder.Entity("Kane.Database.Entities.Participant", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<long>("AvailableCredits")
@@ -231,6 +226,9 @@ namespace Kane.Database.Migrations
 
                     b.Property<DateTimeOffset>("ExpiresAt")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("IsBot")
+                        .HasColumnType("bit");
 
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
@@ -291,7 +289,7 @@ namespace Kane.Database.Migrations
                     b.HasOne("Kane.Database.Entities.Auction", "Auction")
                         .WithMany()
                         .HasForeignKey("AuctionId")
-                        .OnDelete(DeleteBehavior.Restrict);
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("Kane.Database.Entities.Participant", "Participant")
                         .WithMany("CreditEntries")
