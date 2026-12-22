@@ -7,7 +7,6 @@ namespace Kane.Service.Features.Auctions.Create;
 [Mapper]
 public static partial class Mapper
 {
-    /// <summary>Normalização à mão: tira espaços do texto e transforma a duração em data de fim.</summary>
     public static Auction ToEntity(Command command, Guid creatorId, DateTimeOffset now) => new()
     {
         CreatorParticipantId = creatorId,

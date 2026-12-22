@@ -7,7 +7,6 @@ public class Auction : Entity, IAuditColumns
     public required string Title { get; set; }
     public string? Description { get; set; }
     public long StartingPrice { get; set; }
-    /// <summary>Quanto o próximo lance precisa superar o atual.</summary>
     public long MinIncrement { get; set; }
     /// <summary>Fim previsto; o relógio é sempre o do servidor e o anti-sniping empurra esta data.</summary>
     public DateTimeOffset EndsAt { get; set; }
@@ -26,7 +25,6 @@ public class Auction : Entity, IAuditColumns
 
     public AuctionStatus Status { get; set; } = AuctionStatus.Open;
 
-    /// <summary>Lance líder (nulo enquanto não há lances).</summary>
     public long? CurrentBidAmount { get; set; }
     public Guid? LeaderParticipantId { get; set; }
     public Participant? LeaderParticipant { get; set; }
@@ -40,6 +38,5 @@ public class Auction : Entity, IAuditColumns
 
     public List<Bid> Bids { get; set; } = [];
 
-    /// <summary>Menor valor aceito para o próximo lance.</summary>
     public long NextMinimumBid() => CurrentBidAmount is { } atual ? atual + MinIncrement : StartingPrice;
 }

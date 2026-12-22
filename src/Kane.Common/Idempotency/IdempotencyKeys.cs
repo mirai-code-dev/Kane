@@ -5,9 +5,8 @@ using System.Text;
 namespace Kane.Common.Idempotency;
 
 /// <summary>
-/// Deriva a chave de idempotência dos DADOS da operação, nunca de <c>Guid.NewGuid()</c> nem do relógio: uma retentativa
-/// precisa gerar a MESMA chave. A chave identifica a ocorrência ("este participante deu este lance neste leilão").
-/// Contrato entre quem gera e quem confere: mudar o algoritmo invalida as chaves em voo; para mudar, crie um segundo método e migre.
+/// Derivada dos DADOS da operação, nunca de <c>Guid.NewGuid()</c> nem do relógio: a retentativa precisa gerar a MESMA chave.
+/// Mudar o algoritmo invalida as chaves em voo; para mudar, crie um segundo método e migre.
 /// </summary>
 public static class IdempotencyKeys
 {

@@ -9,11 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Kane.Service.Features.Bids.Place;
 
-/// <summary>
-/// A regra do leilão. Tudo na mesma transação (quem grava é o TransactionBehavior): o lance, a reserva do novo líder,
-/// a devolução ao líder anterior e o anti-sniping. Corrida entre dois lances: o <c>RowVersion</c> do leilão (e dos
-/// participantes) deixa só um gravar; o outro vira 409 e tenta de novo.
-/// </summary>
+/// <summary>Tudo na mesma transação. Corrida entre dois lances: o <c>RowVersion</c> (do leilão e dos participantes) deixa só um gravar; o outro vira 409 e tenta de novo.</summary>
 public sealed class Handler(KaneDbContext db, TimeProvider clock, IAuthenticationContext auth) : ICommandHandler<Command, Response>
 {
     public async ValueTask<Response> Handle(Command command, CancellationToken ct)

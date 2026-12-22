@@ -6,11 +6,7 @@ namespace Kane.Database.Extensions;
 
 public static class PagedQueryableExtensions
 {
-    /// <summary>
-    /// Filtra (Processar), ordena, conta e fatia, nesta ordem. A ordem é fixa: o mais novo primeiro e o Id como desempate,
-    /// porque Skip/Take sem ordem total devolve páginas instáveis. Página além da última não é erro: volta vazia,
-    /// com o total real, sem consultar a página.
-    /// </summary>
+    /// <summary>Ordem fixa: mais novo primeiro e Id como desempate, porque Skip/Take sem ordem total devolve páginas instáveis. Página além da última volta vazia, com o total real.</summary>
     public static async Task<PagedResponse<T>> ToPagedAsync<T>(this IQueryable<T> source, IListagemQuery<T> query, CancellationToken ct)
         where T : class, ICreatedAt
     {

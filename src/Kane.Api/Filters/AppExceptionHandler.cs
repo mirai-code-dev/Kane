@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Kane.Api.Filters;
 
-/// <summary>Exception do núcleo vira ProblemDetails com o status dela, uma vez, aqui. Nada de try/catch por ação.</summary>
 public sealed class AppExceptionHandler(IProblemDetailsService problems, ILogger<AppExceptionHandler> logger) : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext context, Exception exception, CancellationToken cancellationToken)

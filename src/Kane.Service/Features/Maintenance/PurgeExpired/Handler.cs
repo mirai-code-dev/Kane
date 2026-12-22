@@ -5,10 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Kane.Service.Features.Maintenance.PurgeExpired;
 
-/// <summary>
-/// Expurgo em ordem de dependência, na mesma transação: leilões velhos, depois as sessões que já não são referenciadas por nada,
-/// depois o extrato de bot que ficou sem leilão. Cada passo só apaga o que já cumpriu o seu papel.
-/// </summary>
+/// <summary>Em ordem de dependência, na mesma transação. Cada passo só apaga o que já cumpriu o seu papel.</summary>
 public sealed class Handler(KaneDbContext db, TimeProvider clock) : ICommandHandler<Command, Response>
 {
     /// <summary>A chave só protege enquanto uma retentativa é plausível; depois disso é peso morto.</summary>
@@ -20,7 +17,6 @@ public sealed class Handler(KaneDbContext db, TimeProvider clock) : ICommandHand
     /// <summary>Recarga de bot é só rastro operacional; depois disto não explica mais nada.</summary>
     public static readonly TimeSpan BotRefillRetention = TimeSpan.FromDays(7);
 
-    /// <summary>Quanto tempo um leilão encerrado continua visível (com os lances, em cascata) antes de sair.</summary>
     public static readonly TimeSpan ClosedAuctionRetention = TimeSpan.FromDays(1);
 
     public async ValueTask<Response> Handle(Command command, CancellationToken ct)

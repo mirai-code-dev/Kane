@@ -238,7 +238,6 @@ public sealed class BidsEndpointTests(KaneApiFactory factory)
         Assert.All(respostas.Where(r => r.StatusCode != HttpStatusCode.Created), r => Assert.Equal(HttpStatusCode.Conflict, r.StatusCode));
         Assert.Equal(1, await NoBancoAsync(db => db.Bids.CountAsync(b => b.AuctionId == leilao.Id, Ct)));
 
-        // Só o líder tem valor reservado; todos os outros seguem com o saldo inteiro.
         var saldos = await Task.WhenAll(rivais.Select(SaldoAsync));
         Assert.Equal(1, saldos.Count(s => s == 9_900));
         Assert.Equal(7, saldos.Count(s => s == 10_000));

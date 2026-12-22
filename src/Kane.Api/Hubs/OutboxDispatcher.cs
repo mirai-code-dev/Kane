@@ -7,11 +7,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Kane.Api.Hubs;
 
 /// <summary>
-/// Lê o outbox e entrega por SignalR. Serve também os eventos gravados pelo Worker (encerramento), que não tem clientes
-/// conectados: o evento passa pelo banco e chega aqui. A entrega é pelo menos uma vez: se o processo cair entre o envio e a
-/// gravação de <c>ProcessedAt</c>, a mensagem sai de novo (por isso a gravação é uma por mensagem), e quem consome deve tolerar
-/// repetição (o <c>BidId</c> identifica o lance). Pressupõe UMA instância do Api; com várias, cada uma só alcança os
-/// próprios clientes, e o caminho é um backplane (Redis ou Azure SignalR) e uma reivindicação das mensagens no banco.
+/// Entrega pelo menos uma vez: se cair entre o envio e a gravação de <c>ProcessedAt</c>, a mensagem sai de novo; o consumidor tolera (o <c>BidId</c> identifica o lance).
+/// Pressupõe UMA instância do Api; com várias, o caminho é backplane (Redis ou Azure SignalR) e reivindicação das mensagens no banco.
 /// </summary>
 public sealed class OutboxDispatcher(IServiceScopeFactory scopes, IHubContext<AuctionsHub> hub, TimeProvider clock, ILogger<OutboxDispatcher> logger)
     : BackgroundService
@@ -42,8 +39,8 @@ public sealed class OutboxDispatcher(IServiceScopeFactory scopes, IHubContext<Au
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<KaneDbContext>();
 
-        // Ordem do Id (SequentialGuid: o SQL Server ordena pelo tempo, em milissegundos): na prática, a ordem em que aconteceram.
-        // Dentro do mesmo milissegundo a ordem não é garantida; se o cliente precisar de ordem estrita por leilão, vira número de sequência.
+        // Ordem do Id (SequentialGuid, em milissegundos): na prática, a ordem em que aconteceram; no mesmo milissegundo não é garantida
+        // (se o cliente precisar de ordem estrita por leilão, vira número de sequência).
         var pending = await db.OutboxMessages
             .Where(m => m.ProcessedAt == null && m.Attempts < MaxAttempts)
             .OrderBy(m => m.Id)

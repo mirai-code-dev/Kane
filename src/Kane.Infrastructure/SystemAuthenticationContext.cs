@@ -4,9 +4,8 @@ using Kane.Service.Infrastructure;
 namespace Kane.Infrastructure;
 
 /// <summary>
-/// Contexto de quem executa sem sessão HTTP: o Worker. Autenticado como cargo <c>system</c>. O bot é um participante de verdade:
-/// <see cref="ActAs"/> o coloca no contexto e ele passa a ter também o cargo <c>participant</c>, então dá lance e cria leilão
-/// pelos mesmos casos de uso (e pelas mesmas regras) de qualquer pessoa. Um escopo por ação: o contexto é scoped.
+/// Contexto do Worker (cargo <c>system</c>). <see cref="ActAs"/> coloca o bot no contexto também com o cargo <c>participant</c>, para ele usar
+/// os mesmos casos de uso e regras de qualquer pessoa. Um escopo por ação: o contexto é scoped.
 /// </summary>
 public sealed class SystemAuthenticationContext : IAuthenticationContext
 {

@@ -6,11 +6,8 @@ using Mediator;
 
 namespace Kane.Service.Mediator.Behaviors;
 
-/// <summary>
-/// Posição: depois do guard e antes da validação: sem cargo não se gasta nada. Nega por padrão: todo request precisa
-/// declarar <c>[RequireRole]</c> ou <c>[AnonymousAccess]</c>, assim esquecer o atributo falha alto em vez de abrir o caso de uso.
-/// Autorização por dado (posso ver ESTE registro?) não é daqui: é regra do handler.
-/// </summary>
+/// <summary>Depois do guard e antes da validação: sem cargo não se gasta nada. Nega por padrão: esquecer o atributo falha alto.
+/// Autorização por dado (posso ver ESTE registro?) é regra do handler.</summary>
 public sealed class AuthorizationBehavior<TMessage, TResponse>(IAuthenticationContext auth) : IPipelineBehavior<TMessage, TResponse>
     where TMessage : IMessage
 {

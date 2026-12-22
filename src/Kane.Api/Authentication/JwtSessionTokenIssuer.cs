@@ -5,7 +5,7 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace Kane.Api.Authentication;
 
-/// <summary>Emite o JWT da sessão anônima: id do participante, permissões e validade igual à da sessão. Sem refresh: expirou, começa outra.</summary>
+/// <summary>Sem refresh: expirou, começa outra sessão.</summary>
 public sealed class JwtSessionTokenIssuer(JwtSettings settings, SymmetricSecurityKey key) : ISessionTokenIssuer
 {
     private readonly JsonWebTokenHandler _handler = new();

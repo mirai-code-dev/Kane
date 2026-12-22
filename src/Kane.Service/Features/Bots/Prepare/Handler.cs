@@ -32,7 +32,6 @@ public sealed class Handler(KaneDbContext db, TimeProvider clock, IDisplayNameGe
             bots.Add(bot);
         }
 
-        // Saldo baixo: recarrega até o valor cheio, com lançamento no extrato.
         foreach (var bot in bots.Where(b => b.AvailableCredits < command.RefillBelow))
         {
             var amount = command.Credits - bot.AvailableCredits;

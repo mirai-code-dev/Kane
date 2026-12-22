@@ -10,10 +10,7 @@ public static class Defaults
     public const int MaxExtensions = 10;
 }
 
-/// <summary>
-/// Abre um leilão. A duração vira data de fim com o relógio do servidor, nunca com o do cliente.
-/// O criador é o participante da sessão e é quem define o anti-sniping (0 e 0 desliga).
-/// </summary>
+/// <summary>A duração vira data de fim com o relógio do servidor, nunca o do cliente. Anti-sniping 0 e 0 desliga.</summary>
 [RequireRole(Roles.Participant)]
 public sealed record Command(
     string Title,

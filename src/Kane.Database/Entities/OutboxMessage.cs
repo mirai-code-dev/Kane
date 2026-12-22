@@ -1,12 +1,9 @@
 namespace Kane.Database.Entities;
 
-/// <summary>
-/// Evento gravado na MESMA transação da mudança que o causou (outbox transacional). Quem publica é um dispatcher à parte,
-/// então o evento nunca sai sem o dado ter sido gravado, e o dado gravado nunca fica sem o evento.
-/// </summary>
+/// <summary>Gravado na MESMA transação da mudança que o causou (outbox transacional): o evento nunca sai sem o dado, nem o dado fica sem o evento.</summary>
 public class OutboxMessage : Entity, ICreatedAt
 {
-    /// <summary>Nome do tipo do evento (ex.: BidPlacedEvent): o dispatcher escolhe a entrega por ele.</summary>
+    /// <summary>O dispatcher escolhe a entrega por este nome (ex.: BidPlacedEvent).</summary>
     public required string Type { get; set; }
     public required string Payload { get; set; }
     public DateTimeOffset CreatedAt { get; set; }

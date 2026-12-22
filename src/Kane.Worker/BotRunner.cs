@@ -10,11 +10,8 @@ using Search = Kane.Service.Features.Auctions.Search;
 
 namespace Kane.Worker;
 
-/// <summary>
-/// Um ciclo do bot: prepara os bots, olha os leilões abertos, pede um plano à <see cref="BotStrategy"/> e executa cada jogada
-/// pelos casos de uso, num escopo próprio e como o bot que joga. Erro de regra (409 por lance coberto, saldo, corrida) é normal
-/// num jogo concorrente: vira log de debug e o ciclo segue.
-/// </summary>
+/// <summary>Cada jogada roda num escopo próprio, como o bot que joga. Erro de regra (409, saldo, corrida) é normal num jogo concorrente:
+/// vira log de debug e o ciclo segue.</summary>
 public sealed class BotRunner(IServiceScopeFactory scopes, BotSettings settings, BotStrategy strategy, TimeProvider clock, ILogger<BotRunner> logger)
 {
     private const int PageSize = PaginationParameters.MaxPageSize;
@@ -62,7 +59,6 @@ public sealed class BotRunner(IServiceScopeFactory scopes, BotSettings settings,
         _ => throw new InvalidOperationException($"Jogada desconhecida: {move.GetType().Name}."),
     };
 
-    /// <summary>Um escopo por comando; <paramref name="actAs"/> nulo é o sistema puro (preparar os bots).</summary>
     private async Task<TResponse> SendAsync<TResponse>(Guid? actAs, ICommand<TResponse> command, CancellationToken ct)
     {
         await using var scope = scopes.CreateAsyncScope();

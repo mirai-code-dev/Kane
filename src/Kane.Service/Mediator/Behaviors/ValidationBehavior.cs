@@ -5,10 +5,7 @@ using Mediator;
 
 namespace Kane.Service.Mediator.Behaviors;
 
-/// <summary>
-/// Posição: antes da transação, para request inválido não abrir uma. Só age se o request tem Validator;
-/// sem Validator passa direto.
-/// </summary>
+/// <summary>Antes da transação, para request inválido não abrir uma.</summary>
 public sealed class ValidationBehavior<TMessage, TResponse>(IEnumerable<IValidator<TMessage>> validators) : IPipelineBehavior<TMessage, TResponse>
     where TMessage : IMessage
 {

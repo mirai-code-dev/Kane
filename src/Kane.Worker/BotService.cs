@@ -2,7 +2,6 @@ using Kane.Service.Services.Bots;
 
 namespace Kane.Worker;
 
-/// <summary>Roda o ciclo do bot de tempos em tempos. Ciclo que falha só loga e tenta no próximo.</summary>
 public sealed class BotService(BotRunner runner, BotSettings settings, ILogger<BotService> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)

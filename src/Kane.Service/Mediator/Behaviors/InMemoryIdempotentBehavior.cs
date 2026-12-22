@@ -4,11 +4,7 @@ using Mediator;
 
 namespace Kane.Service.Mediator.Behaviors;
 
-/// <summary>
-/// Posição: logo ANTES da transação, para barrar a duplicata sem abrir conexão. Primeiro nível da idempotência.
-/// Duplicata que chega enquanto o primeiro ainda roda vira 409 (tente de novo); duplicata depois de pronto recebe a
-/// mesma resposta. Falhou: libera a chave. Só age em request que declara <see cref="IIdempotentRequest"/>.
-/// </summary>
+/// <summary>Logo ANTES da transação, para barrar a duplicata sem abrir conexão. Duplicata durante a execução vira 409; depois de pronto, recebe a mesma resposta.</summary>
 public sealed class InMemoryIdempotentBehavior<TMessage, TResponse>(IIdempotencyReservations reservations) : IPipelineBehavior<TMessage, TResponse>
     where TMessage : IMessage
 {

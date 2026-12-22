@@ -15,7 +15,6 @@ public sealed class Handler(KaneDbContext db, TimeProvider clock, IAuthenticatio
         var auction = Mapper.ToEntity(command, creatorId, clock.GetUtcNow());
         db.Auctions.Add(auction);
 
-        // Quem grava é o TransactionBehavior.
         return ValueTask.FromResult(Mapper.ToResponse(auction));
     }
 }

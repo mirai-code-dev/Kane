@@ -10,10 +10,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Kane.Service.Mediator.Behaviors;
 
 /// <summary>
-/// Posição: DENTRO da transação (depois do <c>TransactionBehavior</c>), para a chave e a resposta entrarem no mesmo commit
-/// do efeito. Rollback desfaz a chave junto, e a retentativa roda normal. Segundo nível: dura ~8 dias e sobrevive a
-/// reinício e a outras instâncias. Chave já gravada: o handler não roda e a resposta guardada é devolvida.
-/// Duas execuções simultâneas em instâncias diferentes: a segunda bate no índice único e vira 409.
+/// DENTRO da transação (depois do <c>TransactionBehavior</c>): chave e resposta entram no mesmo commit do efeito, e o rollback desfaz a chave junto.
+/// Segundo nível: dura ~8 dias e sobrevive a reinício e a outras instâncias. Duas execuções simultâneas: a segunda bate no índice único e vira 409.
 /// </summary>
 public sealed class DatabaseIdempotentBehavior<TMessage, TResponse>(KaneDbContext db) : IPipelineBehavior<TMessage, TResponse>
     where TMessage : IMessage

@@ -1,6 +1,6 @@
 namespace Kane.Service.Services.Participants;
 
-/// <summary>Nome fictício para o participante anônimo. Não precisa ser único: quem identifica é o Id.</summary>
+/// <summary>Não precisa ser único: quem identifica é o Id.</summary>
 public interface IDisplayNameGenerator
 {
     string Next();

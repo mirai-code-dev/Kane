@@ -3,7 +3,7 @@ using Mediator;
 
 namespace Kane.Worker;
 
-/// <summary>Expurgo de hora em hora. Não roda na subida de propósito: reiniciar o Worker não deve disparar trabalho pesado.</summary>
+/// <summary>Não roda na subida de propósito: reiniciar o Worker não deve disparar trabalho pesado.</summary>
 public sealed class MaintenanceService(IServiceScopeFactory scopes, ILogger<MaintenanceService> logger) : BackgroundService
 {
     private static readonly TimeSpan Interval = TimeSpan.FromHours(1);

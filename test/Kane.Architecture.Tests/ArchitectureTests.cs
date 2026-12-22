@@ -14,10 +14,7 @@ using NetArchTest.Rules;
 
 namespace Kane.Architecture.Tests;
 
-/// <summary>
-/// As regras que o README promete, travadas em build. Quebrar uma delas é decisão de arquitetura: o teste falha
-/// e a conversa acontece antes do merge, não depois.
-/// </summary>
+/// <summary>Regras do README travadas em build: quebrar uma é decisão de arquitetura, não descuido.</summary>
 public sealed class ArchitectureTests
 {
     private static readonly Assembly Common = typeof(Roles).Assembly;

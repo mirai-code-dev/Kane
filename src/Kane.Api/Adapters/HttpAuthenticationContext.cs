@@ -4,7 +4,6 @@ using Kane.Service.Infrastructure;
 
 namespace Kane.Api.Adapters;
 
-/// <summary>Porta que só existe por causa do modelo de hospedagem: lê o usuário do HttpContext. O Worker terá a sua (contexto de sistema).</summary>
 public sealed class HttpAuthenticationContext(IHttpContextAccessor accessor) : IAuthenticationContext
 {
     private ClaimsPrincipal? User => accessor.HttpContext?.User;

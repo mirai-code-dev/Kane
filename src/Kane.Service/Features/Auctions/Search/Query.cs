@@ -7,7 +7,6 @@ using Mediator;
 
 namespace Kane.Service.Features.Auctions.Search;
 
-/// <summary>Lista leilões, do mais novo para o mais antigo. Só os filtros preenchidos valem.</summary>
 [RequireRole(Roles.Participant)]
 public sealed record Query(string? Text, string? Status, PaginationParameters Pagination)
     : IQuery<PagedResponse<AuctionSummary>>, IListagemQuery<Auction>

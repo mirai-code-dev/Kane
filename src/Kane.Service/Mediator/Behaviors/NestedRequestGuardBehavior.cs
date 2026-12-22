@@ -3,10 +3,8 @@ using Mediator;
 
 namespace Kane.Service.Mediator.Behaviors;
 
-/// <summary>
-/// Posição: o mais externo de todos, antes de abrir qualquer coisa. Handler nunca chama handler:
-/// lógica comum vira focused service. O estado fica num tipo NÃO genérico, senão cada TMessage teria a sua própria flag.
-/// </summary>
+/// <summary>O mais externo. Handler nunca chama handler: lógica comum vira focused service.
+/// O estado fica num tipo NÃO genérico, senão cada TMessage teria a sua própria flag.</summary>
 public sealed class NestedRequestGuardBehavior<TMessage, TResponse> : IPipelineBehavior<TMessage, TResponse>
     where TMessage : IMessage
 {

@@ -20,7 +20,6 @@ using Sessions = Kane.Service.Features.Sessions.Start;
 
 namespace Kane.Api.Tests.Integration;
 
-/// <summary>Cada teste aqui nasceu de um achado da revisão de código.</summary>
 [Collection(ApiCollection.Name)]
 public sealed class ReviewFixesTests(KaneApiFactory factory)
 {

@@ -77,7 +77,7 @@ public sealed class IdempotencyTests(KaneApiFactory factory)
         // Sem idempotência seria 409 ("lance mínimo 120"); com ela, é a resposta do lance que de fato aconteceu.
         Assert.Equal(HttpStatusCode.Created, atrasado.StatusCode);
         Assert.Equal(primeiro!.BidId, (await atrasado.Content.ReadFromJsonAsync<Bids.Response>(Ct))!.BidId);
-        Assert.Equal(10_000, await SaldoAsync(ana)); // a reserva continua devolvida: nada foi reservado de novo
+        Assert.Equal(10_000, await SaldoAsync(ana));
     }
 
     [Fact]

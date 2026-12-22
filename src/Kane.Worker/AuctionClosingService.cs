@@ -3,7 +3,7 @@ using Mediator;
 
 namespace Kane.Worker;
 
-/// <summary>Varre os leilões vencidos a cada ciclo. Um ciclo que falha (por exemplo, conflito com um lance) só loga e tenta no próximo.</summary>
+/// <summary>Ciclo que falha (ex.: conflito com um lance) só loga e tenta no próximo.</summary>
 public sealed class AuctionClosingService(IServiceScopeFactory scopes, ILogger<AuctionClosingService> logger) : BackgroundService
 {
     private static readonly TimeSpan Interval = TimeSpan.FromSeconds(2);

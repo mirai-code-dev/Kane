@@ -6,11 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Kane.Service.Mediator.Behaviors;
 
-/// <summary>
-/// Posição: a última camada antes do handler. Escrita = Command (abre transação), leitura = Query (passa direto).
-/// É o único <c>SaveChanges</c> do caso de uso, logo o ponto onde as colunas de auditoria são preenchidas.
-/// A idempotência e o outbox entram por fora/dentro deste behavior quando as fatias que precisam deles chegarem.
-/// </summary>
+/// <summary>Última camada antes do handler. É o único <c>SaveChanges</c> do caso de uso, logo onde as colunas de auditoria são preenchidas.</summary>
 public sealed class TransactionBehavior<TMessage, TResponse>(KaneDbContext db) : IPipelineBehavior<TMessage, TResponse>
     where TMessage : IMessage
 {

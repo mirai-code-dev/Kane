@@ -10,10 +10,8 @@ namespace Kane.Service;
 
 public static class ServiceRegistration
 {
-    /// <summary>
-    /// Registra o Mediator e o pipeline. A ordem é mecanismo, não preferência: o primeiro é o mais externo
-    /// (guard → autorização → validação → idempotência em memória → transação → idempotência no banco → handler).
-    /// </summary>
+    /// <summary>A ordem é mecanismo, não preferência: o primeiro é o mais externo
+    /// (guard → autorização → validação → idempotência em memória → transação → idempotência no banco → handler).</summary>
     public static TBuilder AddKaneService<TBuilder>(this TBuilder builder, SessionSettings? session = null)
         where TBuilder : IHostApplicationBuilder
     {

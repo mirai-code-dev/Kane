@@ -12,7 +12,7 @@ public static class AuthenticationRegistration
 {
     private const int MinimumKeyLength = 32;
 
-    /// <summary>JWT Bearer com algoritmo FIXO (HS256) e negação por padrão: toda rota exige usuário autenticado, a exceção é <c>[AllowAnonymous]</c>.</summary>
+    /// <summary>Algoritmo FIXO (HS256) e negação por padrão: só <c>[AllowAnonymous]</c> abre rota.</summary>
     public static TBuilder AddKaneAuthentication<TBuilder>(this TBuilder builder)
         where TBuilder : IHostApplicationBuilder
     {
@@ -40,8 +40,8 @@ public static class AuthenticationRegistration
             .AddJwtBearer(options =>
             {
                 options.MapInboundClaims = false;
-                // O navegador não manda Authorization no WebSocket: o token vai na query, só para o hub. Cuidado ao hospedar:
-                // a URL com o token não pode ir para log de acesso (aqui o log de requisição do ASP.NET fica em Warning; proxy reverso e CDN precisam mascarar a query).
+                // O navegador não manda Authorization no WebSocket: o token vai na query, só para o hub. Ao hospedar, a URL não pode ir para log de acesso
+                // (o log de requisição do ASP.NET fica em Warning aqui; proxy reverso e CDN precisam mascarar a query).
                 options.Events = new JwtBearerEvents
                 {
                     OnMessageReceived = context =>

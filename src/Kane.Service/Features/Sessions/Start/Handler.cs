@@ -24,7 +24,6 @@ public sealed class Handler(
             ExpiresAt = clock.GetUtcNow() + settings.Lifetime,
         };
 
-        // O saldo do participante sempre se explica pelo extrato: o primeiro movimento é o saldo inicial.
         participant.CreditEntries.Add(new CreditEntry { Type = CreditEntryType.InitialGrant, Amount = settings.InitialCredits });
         db.Participants.Add(participant);
 

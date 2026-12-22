@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace Kane.Database;
 
-/// <summary>Preenche CreatedAt/UpdatedAt no único SaveChanges de cada Command (mesmo commit, um ponto só).</summary>
 public sealed class AuditColumnsInterceptor(TimeProvider clock) : SaveChangesInterceptor
 {
     public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)

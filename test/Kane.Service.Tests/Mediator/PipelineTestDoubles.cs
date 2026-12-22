@@ -39,7 +39,6 @@ public sealed class FakeAuthenticationContext(bool isAuthenticated, params strin
     public bool HasRole(string role) => roles.Contains(role);
 }
 
-/// <summary>Registra se o próximo elo do pipeline foi chamado.</summary>
 public sealed class NextProbe<TMessage>(int result = 42) where TMessage : IMessage
 {
     public int Calls { get; private set; }

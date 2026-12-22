@@ -18,7 +18,6 @@ using Sessions = Kane.Service.Features.Sessions.Start;
 
 namespace Kane.Api.Tests.Integration;
 
-/// <summary>Do lance ao cliente conectado: banco, outbox, dispatcher e SignalR, tudo de verdade.</summary>
 [Collection(ApiCollection.Name)]
 public sealed class RealtimeTests(KaneApiFactory factory) : IAsyncDisposable
 {

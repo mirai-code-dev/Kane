@@ -7,10 +7,7 @@ public static class RateLimiting
 {
     public const string SessionsPolicy = "sessions";
 
-    /// <summary>
-    /// Limite geral por participante (ou por IP, sem sessão) e um bem mais duro para criar sessão, que é público e grava no banco.
-    /// Atrás de proxy, o IP real só vale com ForwardedHeaders configurado para proxies conhecidos (ao hospedar).
-    /// </summary>
+    /// <summary>Atrás de proxy, o IP real só vale com ForwardedHeaders configurado para proxies conhecidos (ao hospedar).</summary>
     public static IServiceCollection AddKaneRateLimiting(this IServiceCollection services, IConfiguration configuration)
     {
         // Configuráveis só para os testes de integração não esbarrarem no limite; o padrão é o valor real.

@@ -7,10 +7,8 @@ using Testcontainers.MsSql;
 
 namespace Kane.Api.Tests.Integration;
 
-/// <summary>Sobe um SQL Server real (Testcontainers), aplica as migrations e hospeda o Api em memória.</summary>
 public sealed class KaneApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    // Chave só de teste, com mais de 32 bytes.
     private const string SigningKey = "chave-de-teste-com-mais-de-32-bytes-0123456789";
 
     private readonly MsSqlContainer _sql = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();

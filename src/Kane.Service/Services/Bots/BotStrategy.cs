@@ -10,10 +10,8 @@ public sealed record CreateAuctionMove(Guid BotId, string Title, string Descript
 
 public sealed record PlaceBidMove(Guid BotId, Guid AuctionId, long Amount) : BotMove;
 
-/// <summary>
-/// A política do bot, pura e sem I/O: recebe o que existe e devolve o que fazer. Quem executa (e vê erro de 409, saldo, corrida) é o
-/// Worker, pelos mesmos casos de uso de qualquer participante, então o bot nunca fura uma regra que o participante humano respeita.
-/// </summary>
+/// <summary>Pura e sem I/O. Quem executa (e vê 409, saldo, corrida) é o Worker, pelos mesmos casos de uso de qualquer participante:
+/// o bot nunca fura uma regra que o humano respeita.</summary>
 public sealed class BotStrategy(BotSettings settings)
 {
     private static readonly (string Title, string Description)[] Catalog =

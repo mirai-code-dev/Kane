@@ -6,11 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Kane.Service.Features.Auctions.CloseExpired;
 
-/// <summary>
-/// O valor do líder já saiu do saldo quando ele deu o lance, então encerrar só muda o estado: a reserva vira gasto.
-/// Idempotente: um leilão já fechado não aparece na consulta. Se um lance mudou o leilão no meio (RowVersion), só aquele
-/// leilão fica para o próximo ciclo.
-/// </summary>
+/// <summary>O valor do líder já saiu do saldo no lance: encerrar só muda o estado. Idempotente: leilão fechado não aparece na consulta.</summary>
 public sealed class Handler(KaneDbContext db, TimeProvider clock) : ICommandHandler<Command, Response>
 {
     public async ValueTask<Response> Handle(Command command, CancellationToken ct)
