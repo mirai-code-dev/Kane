@@ -1,6 +1,40 @@
+using Kane.Api;
+using Kane.Api.Adapters;
+using Kane.Api.Authentication;
+using Kane.Api.Filters;
+using Kane.Database;
+using Kane.Service;
+using Kane.Service.Infrastructure;
+using Kane.Service.Services.Sessions;
+
 var builder = WebApplication.CreateBuilder(args);
 builder.Host.UseDefaultServiceProvider(o => { o.ValidateOnBuild = true; o.ValidateScopes = true; });
 
+var connection = builder.Configuration.GetConnectionString("Kane")
+    ?? (builder.Environment.IsDevelopment()
+        ? DatabaseRegistration.LocalDevelopmentConnectionString
+        : throw new InvalidOperationException("ConnectionStrings:Kane não configurada."));
+
+builder.AddKaneDatabase(connection);
+builder.AddKaneService(builder.Configuration.GetSection("Session").Get<SessionSettings>());
+builder.AddKaneAuthentication();
+
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IAuthenticationContext, HttpAuthenticationContext>();
+builder.Services.AddKaneRateLimiting();
+builder.Services.AddControllers();
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<AppExceptionHandler>();
+
 var app = builder.Build();
-app.MapGet("/health", () => Results.Ok());
+
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+app.UseAuthentication();
+app.UseRateLimiter();
+app.UseAuthorization();
+
+app.MapGet("/health", () => Results.Ok()).AllowAnonymous();
+app.MapControllers();
+
 app.Run();
