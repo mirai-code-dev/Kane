@@ -99,7 +99,7 @@ Pré-requisito: .NET SDK 10.
 ```bash
 dotnet build Kane.slnx
 dotnet test --solution Kane.slnx      # runner Microsoft.Testing.Platform, configurado no global.json
-dotnet run --project src/Kane.Api     # GET /health responde 200
+dotnet run --project src/Kane.Api     # GET /health responde 200; documentação da API (Scalar) em /docs em Development, ou com Docs:Enabled=true
 ```
 
 Para rodar os casos de uso é preciso um SQL Server. O `compose.yaml` sobe um local (runtime de contêiner: Docker ou Podman):

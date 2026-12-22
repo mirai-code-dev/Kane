@@ -99,7 +99,7 @@ Requires the .NET 10 SDK.
 ```bash
 dotnet build Kane.slnx
 dotnet test --solution Kane.slnx      # Microsoft.Testing.Platform runner, set in global.json
-dotnet run --project src/Kane.Api     # GET /health returns 200
+dotnet run --project src/Kane.Api     # GET /health returns 200; API docs (Scalar) at /docs in Development, or with Docs:Enabled=true
 ```
 
 To run the use cases you need SQL Server. `compose.yaml` starts a local one (container runtime: Docker or Podman):
