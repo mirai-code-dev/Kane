@@ -27,6 +27,11 @@ public sealed class TransactionBehavior<TMessage, TResponse>(KaneDbContext db) :
             await transaction.CommitAsync(ct);
             return response;
         }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            // Outra transação mudou a mesma linha (RowVersion): o cliente relê e tenta de novo.
+            throw new ConflictException("Outra operação alterou estes dados primeiro. Tente de novo.", ex);
+        }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
             throw new ConflictException("Este registro já existe.", ex);

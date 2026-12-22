@@ -21,7 +21,7 @@ builder.AddKaneAuthentication();
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IAuthenticationContext, HttpAuthenticationContext>();
-builder.Services.AddKaneRateLimiting();
+builder.Services.AddKaneRateLimiting(builder.Configuration);
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<AppExceptionHandler>();

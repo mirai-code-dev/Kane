@@ -27,6 +27,8 @@ public sealed class KaneApiFactory : WebApplicationFactory<Program>, IAsyncLifet
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Kane", _sql.GetConnectionString());
         builder.UseSetting("Jwt:SigningKey", SigningKey);
+        builder.UseSetting("RateLimiting:RequestsPerMinute", "100000");
+        builder.UseSetting("RateLimiting:SessionsPerMinute", "100000");
     }
 
     public override async ValueTask DisposeAsync()
