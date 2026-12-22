@@ -16,8 +16,8 @@ public class BidConfiguration : IEntityTypeConfiguration<Bid>
         builder.HasOne(x => x.Participant).WithMany()
             .HasForeignKey(x => x.ParticipantId).OnDelete(DeleteBehavior.Restrict);
 
-        // rede de segurança: nunca dois lances de mesmo valor no mesmo leilão, mesmo se a checagem do handler falhar
-        builder.HasIndex(x => new { x.AuctionId, x.Amount }).IsUnique().HasDatabaseName("UX_Bids_AuctionId_Amount");
+        // não é único: no empate de teto o lance automático do líder repete o valor do lance coberto
+        builder.HasIndex(x => new { x.AuctionId, x.Amount }).HasDatabaseName("IX_Bids_AuctionId_Amount");
         builder.HasIndex(x => x.ParticipantId).HasDatabaseName("IX_Bids_ParticipantId");
     }
 }

@@ -33,8 +33,24 @@ namespace Kane.Database.Migrations
                     b.Property<int>("AntiSnipingWindowSeconds")
                         .HasColumnType("int");
 
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)")
+                        .HasDefaultValue("Other");
+
                     b.Property<DateTimeOffset?>("ClosedAt")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Condition")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)")
+                        .HasDefaultValue("Good");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset");
@@ -54,6 +70,9 @@ namespace Kane.Database.Migrations
 
                     b.Property<int>("ExtensionsUsed")
                         .HasColumnType("int");
+
+                    b.Property<long?>("LeaderMaxBid")
+                        .HasColumnType("bigint");
 
                     b.Property<Guid?>("LeaderParticipantId")
                         .HasColumnType("uniqueidentifier");
@@ -110,6 +129,9 @@ namespace Kane.Database.Migrations
                     b.Property<Guid>("AuctionId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<bool>("IsAuto")
+                        .HasColumnType("bit");
+
                     b.Property<Guid>("ParticipantId")
                         .HasColumnType("uniqueidentifier");
 
@@ -122,8 +144,7 @@ namespace Kane.Database.Migrations
                         .HasDatabaseName("IX_Bids_ParticipantId");
 
                     b.HasIndex("AuctionId", "Amount")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Bids_AuctionId_Amount");
+                        .HasDatabaseName("IX_Bids_AuctionId_Amount");
 
                     b.ToTable("Bids", (string)null);
                 });

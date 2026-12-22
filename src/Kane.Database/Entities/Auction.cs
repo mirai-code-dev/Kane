@@ -6,6 +6,8 @@ public class Auction : Entity, IAuditColumns
 {
     public required string Title { get; set; }
     public string? Description { get; set; }
+    public AuctionCategory Category { get; set; } = AuctionCategory.Other;
+    public ItemCondition Condition { get; set; } = ItemCondition.Good;
     public long StartingPrice { get; set; }
     public long MinIncrement { get; set; }
     /// <summary>Fim previsto; o relógio é sempre o do servidor e o anti-sniping empurra esta data.</summary>
@@ -26,6 +28,8 @@ public class Auction : Entity, IAuditColumns
     public AuctionStatus Status { get; set; } = AuctionStatus.Open;
 
     public long? CurrentBidAmount { get; set; }
+    /// <summary>Teto do lance automático do líder; é o que fica reservado do saldo dele (sem lance automático, igual ao lance atual).</summary>
+    public long? LeaderMaxBid { get; set; }
     public Guid? LeaderParticipantId { get; set; }
     public Participant? LeaderParticipant { get; set; }
 

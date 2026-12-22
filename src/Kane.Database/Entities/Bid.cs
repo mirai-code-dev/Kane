@@ -8,4 +8,6 @@ public class Bid : Entity
     public Participant Participant { get; set; } = null!;
     public long Amount { get; set; }
     public DateTimeOffset PlacedAt { get; set; }
+    /// <summary>Subida feita pelo sistema em nome de quem tem teto de lance automático.</summary>
+    public bool IsAuto { get; set; }
 }

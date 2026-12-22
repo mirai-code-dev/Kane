@@ -16,6 +16,12 @@ public class AuctionConfiguration : IEntityTypeConfiguration<Auction>
         builder.Property(x => x.Status)
             .HasConversion(x => x.Value, v => AuctionStatus.FromValue(v))
             .HasMaxLength(20).IsUnicode(false).IsRequired();
+        builder.Property(x => x.Category)
+            .HasConversion(x => x.Value, v => AuctionCategory.FromValue(v))
+            .HasMaxLength(20).IsUnicode(false).IsRequired().HasDefaultValue(AuctionCategory.Other);
+        builder.Property(x => x.Condition)
+            .HasConversion(x => x.Value, v => ItemCondition.FromValue(v))
+            .HasMaxLength(20).IsUnicode(false).IsRequired().HasDefaultValue(ItemCondition.Good);
         builder.Property(x => x.RowVersion).IsRowVersion();
 
         builder.HasOne(x => x.CreatorParticipant).WithMany()
