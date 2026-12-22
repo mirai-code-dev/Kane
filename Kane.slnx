@@ -9,6 +9,7 @@
   </Folder>
   <Folder Name="/test/">
     <Project Path="test/Kane.Api.Tests/Kane.Api.Tests.csproj" />
+    <Project Path="test/Kane.Architecture.Tests/Kane.Architecture.Tests.csproj" />
     <Project Path="test/Kane.Service.Tests/Kane.Service.Tests.csproj" />
   </Folder>
 </Solution>
