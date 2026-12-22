@@ -96,7 +96,7 @@ The demo seed, with fictional data, arrives together with the bot. Integration t
 
 - [x] Layered skeleton, entities and initial migration
 - [x] Mediator pipeline with tests
-- [ ] Anonymous session (participant, starting balance, JWT)
+- [x] Anonymous session (participant, starting balance, JWT)
 - [ ] Create auction, place bid (idempotent), close, and search with pagination
 - [ ] Transactional outbox and two-level idempotency
 - [ ] SignalR for real time
@@ -105,3 +105,7 @@ The demo seed, with fictional data, arrives together with the bot. Integration t
 - [ ] Front end and public hosting
 
 Made by [Mirai Code](https://miraicode.dev).
+
+## License
+
+All rights reserved. The code is public to be read and evaluated; it is not licensed for reuse or redistribution.

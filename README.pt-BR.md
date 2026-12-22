@@ -96,7 +96,7 @@ O seed de demonstração, com dados fictícios, entra junto com o bot. Os testes
 
 - [x] Esqueleto em camadas, entidades e migration inicial
 - [x] Pipeline do Mediator com testes
-- [ ] Sessão anônima (participante, saldo inicial, JWT)
+- [x] Sessão anônima (participante, saldo inicial, JWT)
 - [ ] Criar leilão, dar lance (idempotente), encerrar e buscar com paginação
 - [ ] Outbox transacional e idempotência em dois níveis
 - [ ] SignalR para o tempo real
@@ -105,3 +105,7 @@ O seed de demonstração, com dados fictícios, entra junto com o bot. Os testes
 - [ ] Front-end e hospedagem pública
 
 Feito por [Mirai Code](https://miraicode.dev).
+
+## Licença
+
+Todos os direitos reservados. O código é público para leitura e avaliação; não é licenciado para reutilização ou redistribuição.
