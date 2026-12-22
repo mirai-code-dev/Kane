@@ -1,0 +1,23 @@
+name: ci
+on:
+  push: { branches: [main] }
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { global-json-file: global.json, dotnet-version: 10.0.x }
+      # Os testes de integração sobem o próprio SQL Server (Testcontainers), que o runner já tem por Docker.
+      - run: dotnet build Kane.slnx -c Release
+      - run: dotnet test --solution Kane.slnx -c Release --no-build
+
+  images:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix: { target: [api, worker, migrate] }
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --target ${{ matrix.target }} -t kane-${{ matrix.target }} .
