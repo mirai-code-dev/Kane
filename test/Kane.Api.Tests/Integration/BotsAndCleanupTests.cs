@@ -83,8 +83,8 @@ public sealed class BotsAndCleanupTests(KaneApiFactory factory)
         var refilled = await SendAsync(worker, new Prepare.Command(3, 10_000, 2_000));
 
         Assert.Equal(10_000, refilled.Bots.Single(b => b.Id == poor).AvailableCredits);
-        var entry = await NoBancoAsync(db => db.CreditEntries.SingleAsync(c => c.ParticipantId == poor && c.Type == CreditEntryType.Refill, Ct));
-        Assert.Equal(9_900, entry.Amount);
+        // O banco é compartilhado entre os testes: procura a recarga desta passada pelo valor, não a única do bot.
+        Assert.True(await NoBancoAsync(db => db.CreditEntries.AnyAsync(c => c.ParticipantId == poor && c.Type == CreditEntryType.Refill && c.Amount == 9_900, Ct)));
         Assert.All(await NoBancoAsync(db => db.Participants.Where(p => p.IsBot).ToListAsync(Ct)),
             p => Assert.StartsWith("Bot ", p.DisplayName));
     }

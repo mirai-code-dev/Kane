@@ -8,7 +8,9 @@ namespace Kane.Api.Hubs;
 
 /// <summary>
 /// Lê o outbox e entrega por SignalR. Serve também os eventos gravados pelo Worker (encerramento), que não tem clientes
-/// conectados: o evento passa pelo banco e chega aqui. Pressupõe UMA instância do Api; com várias, cada uma só alcança os
+/// conectados: o evento passa pelo banco e chega aqui. A entrega é pelo menos uma vez: se o processo cair entre o envio e a
+/// gravação de <c>ProcessedAt</c>, a mensagem sai de novo (por isso a gravação é uma por mensagem), e quem consome deve tolerar
+/// repetição (o <c>BidId</c> identifica o lance). Pressupõe UMA instância do Api; com várias, cada uma só alcança os
 /// próprios clientes, e o caminho é um backplane (Redis ou Azure SignalR) e uma reivindicação das mensagens no banco.
 /// </summary>
 public sealed class OutboxDispatcher(IServiceScopeFactory scopes, IHubContext<AuctionsHub> hub, TimeProvider clock, ILogger<OutboxDispatcher> logger)
@@ -56,15 +58,15 @@ public sealed class OutboxDispatcher(IServiceScopeFactory scopes, IHubContext<Au
             {
                 await DeliverAsync(message.Type, message.Payload, ct);
                 message.ProcessedAt = clock.GetUtcNow();
+                await db.SaveChangesAsync(ct);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 message.Attempts++;
                 logger.LogWarning(ex, "Entrega do evento {Type} ({Id}) falhou, tentativa {Attempts}.", message.Type, message.Id, message.Attempts);
+                await db.SaveChangesAsync(ct);
             }
         }
-
-        await db.SaveChangesAsync(ct);
     }
 
     private Task DeliverAsync(string type, string payload, CancellationToken ct)

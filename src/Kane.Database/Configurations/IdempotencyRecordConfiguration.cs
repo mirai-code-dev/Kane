@@ -11,6 +11,7 @@ public class IdempotencyRecordConfiguration : IEntityTypeConfiguration<Idempoten
         builder.ToTable("IdempotencyKeys");
         builder.HasKey(x => x.Key);
         builder.Property(x => x.Key).ValueGeneratedNever();
+        builder.Property(x => x.Operation).HasMaxLength(100).IsUnicode(false).IsRequired();
         builder.Property(x => x.Response).IsRequired();
         // expurgo por idade
         builder.HasIndex(x => x.CreatedAt).HasDatabaseName("IX_IdempotencyKeys_CreatedAt");

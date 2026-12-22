@@ -2,6 +2,7 @@ using System.Text.Json;
 using Kane.Database;
 using Kane.Database.Entities;
 using Kane.Service.Events;
+using Kane.Service.Exceptions;
 using Kane.Service.Mediator.Idempotency;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
@@ -22,12 +23,17 @@ public sealed class DatabaseIdempotentBehavior<TMessage, TResponse>(KaneDbContex
 
     private async ValueTask<TResponse> Executar(Guid key, TMessage message, MessageHandlerDelegate<TMessage, TResponse> next, CancellationToken ct)
     {
-        var saved = await db.IdempotencyRecords.AsNoTracking().Where(r => r.Key == key).Select(r => r.Response).SingleOrDefaultAsync(ct);
+        var saved = await db.IdempotencyRecords.AsNoTracking().Where(r => r.Key == key).Select(r => new { r.Operation, r.Response }).SingleOrDefaultAsync(ct);
         if (saved is not null)
-            return JsonSerializer.Deserialize<TResponse>(saved, OutboxExtensions.Json)!;
+        {
+            // Mesma chave, outra operação: derivação sem o nome da operação. Falha alto em vez de devolver uma resposta de outro formato.
+            if (saved.Operation != typeof(TMessage).Name)
+                throw new InternalException($"A chave de idempotência {key} já pertence à operação {saved.Operation}, não a {typeof(TMessage).Name}.");
+            return JsonSerializer.Deserialize<TResponse>(saved.Response, OutboxExtensions.Json)!;
+        }
 
         var response = await next(message, ct);
-        db.IdempotencyRecords.Add(new IdempotencyRecord { Key = key, Response = JsonSerializer.Serialize(response, OutboxExtensions.Json) });
+        db.IdempotencyRecords.Add(new IdempotencyRecord { Key = key, Operation = typeof(TMessage).Name, Response = JsonSerializer.Serialize(response, OutboxExtensions.Json) });
         return response;
     }
 }

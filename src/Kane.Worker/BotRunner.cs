@@ -21,6 +21,19 @@ public sealed class BotRunner(IServiceScopeFactory scopes, BotSettings settings,
 
     public async Task RunOnceAsync(Random random, CancellationToken ct)
     {
+        try
+        {
+            await PlayAsync(random, ct);
+        }
+        catch (AppException ex)
+        {
+            // Preparar os bots ou listar os leilões também pode esbarrar numa corrida normal (RowVersion): o ciclo seguinte refaz.
+            logger.LogDebug("Ciclo do bot recusado ({Status}): {Message}", ex.StatusCode, ex.Message);
+        }
+    }
+
+    private async Task PlayAsync(Random random, CancellationToken ct)
+    {
         var bots = await SendAsync(null, new Prepare.Command(settings.Count, settings.Credits, settings.RefillBelow), ct);
 
         var open = await SendAsync(bots.Bots[0].Id, new Search.Query(null, "Open", new PaginationParameters(1, PageSize)), ct);

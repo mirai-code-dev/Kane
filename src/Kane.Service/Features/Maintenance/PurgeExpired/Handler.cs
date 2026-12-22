@@ -17,6 +17,9 @@ public sealed class Handler(KaneDbContext db, TimeProvider clock) : ICommandHand
     /// <summary>Só se apaga o que JÁ foi entregue; pendente e com falha ficam, são o rastro para investigar.</summary>
     public static readonly TimeSpan OutboxRetention = TimeSpan.FromDays(7);
 
+    /// <summary>Recarga de bot é só rastro operacional; depois disto não explica mais nada.</summary>
+    public static readonly TimeSpan BotRefillRetention = TimeSpan.FromDays(7);
+
     /// <summary>Quanto tempo um leilão encerrado continua visível (com os lances, em cascata) antes de sair.</summary>
     public static readonly TimeSpan ClosedAuctionRetention = TimeSpan.FromDays(1);
 
@@ -26,6 +29,7 @@ public sealed class Handler(KaneDbContext db, TimeProvider clock) : ICommandHand
         var idempotencyLimit = now - IdempotencyRetention;
         var outboxLimit = now - OutboxRetention;
         var auctionLimit = now - ClosedAuctionRetention;
+        var refillLimit = now - BotRefillRetention;
 
         var keys = await db.IdempotencyRecords.Where(r => r.CreatedAt < idempotencyLimit).ExecuteDeleteAsync(ct);
         var messages = await db.OutboxMessages.Where(m => m.ProcessedAt != null && m.ProcessedAt < outboxLimit).ExecuteDeleteAsync(ct);
@@ -43,7 +47,9 @@ public sealed class Handler(KaneDbContext db, TimeProvider clock) : ICommandHand
 
         // O bot vive para sempre e aposta o tempo todo: sem isto o extrato dele só cresce. Perde o vínculo e depois o lançamento.
         var botEntries = await db.CreditEntries
-            .Where(c => c.Participant.IsBot && c.AuctionId == null && (c.Type == CreditEntryType.BidHold || c.Type == CreditEntryType.BidRelease))
+            .Where(c => c.Participant.IsBot
+                && ((c.AuctionId == null && (c.Type == CreditEntryType.BidHold || c.Type == CreditEntryType.BidRelease))
+                    || (c.Type == CreditEntryType.Refill && c.CreatedAt < refillLimit)))
             .ExecuteDeleteAsync(ct);
 
         return new Response(keys, messages, auctions, participants, botEntries);

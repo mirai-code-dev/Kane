@@ -38,7 +38,9 @@ public sealed class Handler(KaneDbContext db, TimeProvider clock, IAuthenticatio
         if (command.Amount < minimum)
             throw new ConflictException($"Lance mínimo atual: {minimum}.");
 
-        var participant = await db.Participants.SingleAsync(p => p.Id == participantId, ct);
+        // A sessão pode ter sido expurgada (ou o banco refeito) enquanto o token ainda valia: é falta de sessão, não erro interno.
+        var participant = await db.Participants.SingleOrDefaultAsync(p => p.Id == participantId, ct)
+            ?? throw new UnauthorizedException("Sessão ausente ou expirada.");
 
         // Quem já lidera só reserva a diferença: o que já está reservado continua valendo.
         var toHold = command.Amount - (isLeader ? auction.CurrentBidAmount!.Value : 0);
@@ -83,7 +85,7 @@ public sealed class Handler(KaneDbContext db, TimeProvider clock, IAuthenticatio
         var bid = await db.Bids.AsNoTracking()
             .Where(b => b.AuctionId == auction.Id && b.ParticipantId == participantId && b.Amount == auction.CurrentBidAmount)
             .SingleAsync(ct);
-        var credits = await db.Participants.AsNoTracking().Where(p => p.Id == participantId).Select(p => p.AvailableCredits).SingleAsync(ct);
+        var credits = await db.Participants.AsNoTracking().Where(p => p.Id == participantId).Select(p => p.AvailableCredits).SingleOrDefaultAsync(ct);
         return new Response(bid.Id, auction.Id, bid.Amount, bid.PlacedAt, auction.EndsAt, credits);
     }
 }
