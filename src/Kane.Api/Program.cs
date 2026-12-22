@@ -26,6 +26,7 @@ builder.Services.AddScoped<IAuthenticationContext, HttpAuthenticationContext>();
 builder.Services.AddKaneRateLimiting(builder.Configuration);
 builder.Services.AddControllers();
 builder.Services.AddSignalR();
+builder.Services.AddSingleton<AuctionPresence>();
 builder.Services.AddSingleton<Microsoft.AspNetCore.SignalR.IUserIdProvider, SubUserIdProvider>();
 builder.Services.AddHostedService<OutboxDispatcher>();
 builder.Services.AddKaneDocs();
