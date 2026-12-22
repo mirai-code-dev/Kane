@@ -7,12 +7,17 @@ using Mediator;
 
 namespace Kane.Service.Features.Auctions.Search;
 
-/// <summary>Status aceita os valores de <c>AuctionStatus</c> e <c>Sold</c>: encerrado com vencedor.</summary>
+/// <summary>
+/// Status aceita os valores de <c>AuctionStatus</c> e <c>Won</c>: encerrados em que quem pergunta foi o vencedor.
+/// O participante vem da sessão, preenchido pelo handler, nunca de quem chama.
+/// </summary>
 [RequireRole(Roles.Participant)]
 public sealed record Query(string? Text, string? Status, PaginationParameters Pagination)
     : IQuery<PagedResponse<AuctionSummary>>, IListagemQuery<Auction>
 {
-    public const string Sold = "Sold";
+    public const string Won = "Won";
+
+    public Guid? ParticipantId { get; init; }
 
     public IQueryable<Auction> Processar(IQueryable<Auction> source)
     {
@@ -22,8 +27,8 @@ public sealed record Query(string? Text, string? Status, PaginationParameters Pa
             source = source.Where(a => a.Title.Contains(text));
         }
 
-        if (Status == Sold)
-            source = source.Where(a => a.Status == AuctionStatus.Closed && a.LeaderParticipantId != null);
+        if (Status == Won)
+            source = source.Where(a => a.Status == AuctionStatus.Closed && a.LeaderParticipantId == ParticipantId);
         else if (Status is not null && AuctionStatus.TryFromValue(Status, out var status))
             source = source.Where(a => a.Status == status);
 

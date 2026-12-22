@@ -16,12 +16,14 @@ public sealed class AuctionsSearchTests(KaneApiFactory factory)
 {
     private static readonly CancellationToken Ct = TestContext.Current.CancellationToken;
 
-    private async Task<HttpClient> ClientAsync()
+    private async Task<HttpClient> ClientAsync() => (await SessionAsync()).Client;
+
+    private async Task<(HttpClient Client, Guid ParticipantId)> SessionAsync()
     {
         var client = factory.CreateClient();
         var session = await (await client.PostAsync("/api/sessions", null, Ct)).Content.ReadFromJsonAsync<Sessions.Response>(Ct);
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", session!.Token);
-        return client;
+        return (client, session.ParticipantId);
     }
 
     /// <summary>Cria N leilões com um marcador único no título, para cada teste filtrar só os seus no banco compartilhado.</summary>
@@ -119,25 +121,28 @@ public sealed class AuctionsSearchTests(KaneApiFactory factory)
     }
 
     [Fact]
-    public async Task Arrematados_sao_os_encerrados_com_lider()
+    public async Task Arrematados_sao_so_os_encerrados_que_o_proprio_participante_venceu()
     {
-        var client = await ClientAsync();
+        var (client, meuId) = await SessionAsync();
         var marker = await CriarLeiloesAsync(client, 2);
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<KaneDbContext>();
-            var lider = await db.Participants.Select(p => p.Id).FirstAsync(Ct);
             await db.Auctions.Where(a => a.Title.StartsWith(marker))
                 .ExecuteUpdateAsync(s => s.SetProperty(a => a.Status, Kane.Common.Enums.AuctionStatus.Closed), Ct);
             await db.Auctions.Where(a => a.Title == $"{marker} n1")
-                .ExecuteUpdateAsync(s => s.SetProperty(a => a.LeaderParticipantId, lider), Ct);
+                .ExecuteUpdateAsync(s => s.SetProperty(a => a.LeaderParticipantId, meuId), Ct);
         }
 
-        var arrematados = await BuscarAsync(client, $"text={marker}&status=Sold");
+        var arrematados = await BuscarAsync(client, $"text={marker}&status=Won");
         var encerrados = await BuscarAsync(client, $"text={marker}&status=Closed");
+
+        var outro = (await SessionAsync()).Client;
+        var dosOutros = await BuscarAsync(outro, $"text={marker}&status=Won");
 
         Assert.Equal([$"{marker} n1"], arrematados.Data.Select(a => a.Title));
         Assert.Equal(2, encerrados.Data.Count);
+        Assert.Empty(dosOutros.Data);
     }
 
     [Fact]

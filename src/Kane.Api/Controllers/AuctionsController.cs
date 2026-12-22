@@ -32,7 +32,7 @@ public class AuctionsController(ISender sender) : ControllerBase
     [EndpointSummary("Buscar leilões")]
     [EndpointDescription(
         "Lista paginada, do mais novo para o mais antigo, com pageSize de até 50. " +
-        "O filtro status aceita Open, Closed (todos os encerrados) e Sold (encerrados com vencedor).")]
+        "O filtro status aceita Open, Closed (todos os encerrados) e Won (encerrados que o participante venceu).")]
     [ProducesResponseType<PagedResponse<Search.AuctionSummary>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> BuscarLeiloes(
