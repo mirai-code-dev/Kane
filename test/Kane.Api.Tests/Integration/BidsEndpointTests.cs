@@ -36,6 +36,9 @@ public sealed class BidsEndpointTests(KaneApiFactory factory)
     private static Task<HttpResponseMessage> DarLanceAsync(Player player, Guid auctionId, long amount) =>
         player.Client.PostAsJsonAsync($"/api/auctions/{auctionId}/bids", new { amount }, Ct);
 
+    private static Task<HttpResponseMessage> DarLanceAutomaticoAsync(Player player, Guid auctionId, long amount, long maxAmount) =>
+        player.Client.PostAsJsonAsync($"/api/auctions/{auctionId}/bids", new { amount, maxAmount }, Ct);
+
     private async Task<T> NoBancoAsync<T>(Func<KaneDbContext, Task<T>> query)
     {
         using var scope = factory.Services.CreateScope();
@@ -241,5 +244,80 @@ public sealed class BidsEndpointTests(KaneApiFactory factory)
         var saldos = await Task.WhenAll(rivais.Select(SaldoAsync));
         Assert.Equal(1, saldos.Count(s => s == 9_900));
         Assert.Equal(7, saldos.Count(s => s == 10_000));
+    }
+
+    [Fact]
+    public async Task Teto_do_lider_cobre_lance_menor_e_o_rival_perde_na_hora()
+    {
+        var (dono, ana, bia) = (await NovoParticipanteAsync(), await NovoParticipanteAsync(), await NovoParticipanteAsync());
+        var leilao = await CriarLeilaoAsync(dono);
+        await DarLanceAutomaticoAsync(ana, leilao.Id, 100, 200);
+
+        var http = await DarLanceAsync(bia, leilao.Id, 110);
+
+        var resposta = await http.Content.ReadFromJsonAsync<Bids.Response>(Ct);
+        Assert.False(resposta!.IsLeader);
+        Assert.Equal(120, resposta.CurrentAmount);
+        var saved = await NoBancoAsync(db => db.Auctions.SingleAsync(a => a.Id == leilao.Id, Ct));
+        Assert.Equal(120, saved.CurrentBidAmount);
+        Assert.Equal(ana.Id, saved.LeaderParticipantId);
+        Assert.Equal(9_800, await SaldoAsync(ana)); // continua reservando o teto
+        Assert.Equal(10_000, await SaldoAsync(bia)); // não reservou nada: foi coberta na hora
+        Assert.Equal(1, await NoBancoAsync(db => db.Bids.CountAsync(b => b.AuctionId == leilao.Id && b.IsAuto, Ct)));
+    }
+
+    [Fact]
+    public async Task Lance_acima_do_teto_vence_e_devolve_o_teto_inteiro_do_rival()
+    {
+        var (dono, ana, bia) = (await NovoParticipanteAsync(), await NovoParticipanteAsync(), await NovoParticipanteAsync());
+        var leilao = await CriarLeilaoAsync(dono);
+        await DarLanceAutomaticoAsync(ana, leilao.Id, 100, 200);
+
+        var resposta = await (await DarLanceAutomaticoAsync(bia, leilao.Id, 150, 300)).Content.ReadFromJsonAsync<Bids.Response>(Ct);
+
+        Assert.True(resposta!.IsLeader);
+        Assert.Equal(210, resposta.CurrentAmount); // teto do rival mais um incremento
+        Assert.Equal(10_000, await SaldoAsync(ana));
+        Assert.Equal(9_700, await SaldoAsync(bia));
+        var saved = await NoBancoAsync(db => db.Auctions.SingleAsync(a => a.Id == leilao.Id, Ct));
+        Assert.Equal(bia.Id, saved.LeaderParticipantId);
+        Assert.Equal(300, saved.LeaderMaxBid);
+    }
+
+    [Fact]
+    public async Task Lance_sem_teto_acima_do_teto_do_rival_vence_pelo_valor_dado()
+    {
+        var (dono, ana, bia) = (await NovoParticipanteAsync(), await NovoParticipanteAsync(), await NovoParticipanteAsync());
+        var leilao = await CriarLeilaoAsync(dono);
+        await DarLanceAutomaticoAsync(ana, leilao.Id, 100, 105);
+
+        var resposta = await (await DarLanceAsync(bia, leilao.Id, 110)).Content.ReadFromJsonAsync<Bids.Response>(Ct);
+
+        Assert.True(resposta!.IsLeader);
+        Assert.Equal(110, resposta.CurrentAmount);
+        Assert.Equal(10_000, await SaldoAsync(ana));
+    }
+
+    [Fact]
+    public async Task Teto_menor_que_o_lance_devolve_400()
+    {
+        var (dono, ana) = (await NovoParticipanteAsync(), await NovoParticipanteAsync());
+        var leilao = await CriarLeilaoAsync(dono);
+
+        var http = await DarLanceAutomaticoAsync(ana, leilao.Id, 100, 90);
+
+        Assert.Equal(HttpStatusCode.BadRequest, http.StatusCode);
+    }
+
+    [Fact]
+    public async Task Saldo_precisa_cobrir_o_teto_e_nao_so_o_lance()
+    {
+        var (dono, ana) = (await NovoParticipanteAsync(), await NovoParticipanteAsync());
+        var leilao = await CriarLeilaoAsync(dono);
+
+        var http = await DarLanceAutomaticoAsync(ana, leilao.Id, 100, 20_000);
+
+        Assert.Equal(HttpStatusCode.BadRequest, http.StatusCode);
+        Assert.Equal(10_000, await SaldoAsync(ana));
     }
 }

@@ -93,6 +93,25 @@ public sealed class CloseExpiredTests(KaneApiFactory factory)
     }
 
     [Fact]
+    public async Task Encerrar_devolve_ao_vencedor_a_sobra_do_teto()
+    {
+        var (dono, _) = await NovoParticipanteAsync();
+        var (ana, anaId) = await NovoParticipanteAsync();
+        var (bia, _) = await NovoParticipanteAsync();
+        var leilao = await CriarLeilaoAsync(dono);
+        await ana.PostAsJsonAsync($"/api/auctions/{leilao}/bids", new { amount = 100, maxAmount = 200 }, Ct);
+        await bia.PostAsJsonAsync($"/api/auctions/{leilao}/bids", new { amount = 110 }, Ct); // coberto: o preço sobe para 120
+        await VencerAsync(leilao);
+
+        await AsWorker().SendAsync(new Close.Command());
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<KaneDbContext>();
+        Assert.Equal(9_880, await db.Participants.Where(p => p.Id == anaId).Select(p => p.AvailableCredits).SingleAsync(Ct)); // pagou só 120
+        Assert.Equal(80, (await db.CreditEntries.SingleAsync(c => c.ParticipantId == anaId && c.Type == CreditEntryType.BidRelease, Ct)).Amount);
+    }
+
+    [Fact]
     public async Task Rodar_de_novo_nao_encerra_nada_a_mais()
     {
         var (dono, _) = await NovoParticipanteAsync();
