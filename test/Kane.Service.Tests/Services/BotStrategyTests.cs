@@ -28,8 +28,8 @@ public class BotStrategyTests
         Assert.Contains(create.BotId, new[] { A, B, C });
         Assert.InRange(create.StartingPrice, 50, 500);
         Assert.True(create.MinIncrement >= 5);
-        Assert.InRange(create.DurationMinutes, 2, 8);
-        Assert.False(string.IsNullOrWhiteSpace(create.Title));
+        Assert.InRange(create.DurationMinutes, 1, 3);
+        Assert.False(string.IsNullOrWhiteSpace(create.Item.Title));
     }
 
     [Fact]

@@ -119,6 +119,28 @@ public sealed class AuctionsSearchTests(KaneApiFactory factory)
     }
 
     [Fact]
+    public async Task Arrematados_sao_os_encerrados_com_lider()
+    {
+        var client = await ClientAsync();
+        var marker = await CriarLeiloesAsync(client, 2);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<KaneDbContext>();
+            var lider = await db.Participants.Select(p => p.Id).FirstAsync(Ct);
+            await db.Auctions.Where(a => a.Title.StartsWith(marker))
+                .ExecuteUpdateAsync(s => s.SetProperty(a => a.Status, Kane.Common.Enums.AuctionStatus.Closed), Ct);
+            await db.Auctions.Where(a => a.Title == $"{marker} n1")
+                .ExecuteUpdateAsync(s => s.SetProperty(a => a.LeaderParticipantId, lider), Ct);
+        }
+
+        var arrematados = await BuscarAsync(client, $"text={marker}&status=Sold");
+        var encerrados = await BuscarAsync(client, $"text={marker}&status=Closed");
+
+        Assert.Equal([$"{marker} n1"], arrematados.Data.Select(a => a.Title));
+        Assert.Equal(2, encerrados.Data.Count);
+    }
+
+    [Fact]
     public async Task Status_desconhecido_devolve_400()
     {
         var http = await (await ClientAsync()).GetAsync("/api/auctions?status=Talvez", Ct);

@@ -15,6 +15,8 @@ public static partial class Mapper
         MaxExtensions = command.MaxExtensions,
         Title = command.Title.Trim(),
         Description = string.IsNullOrWhiteSpace(command.Description) ? null : command.Description.Trim(),
+        Category = command.Category is null ? AuctionCategory.Other : AuctionCategory.FromValue(command.Category),
+        Condition = command.Condition is null ? ItemCondition.Good : ItemCondition.FromValue(command.Condition),
         StartingPrice = command.StartingPrice,
         MinIncrement = command.MinIncrement,
         EndsAt = now.AddMinutes(command.DurationMinutes),
@@ -22,6 +24,7 @@ public static partial class Mapper
 
     // Leilão recém-criado: lance, líder e encerramento ainda não existem, e o resto é interno.
     [MapperIgnoreSource(nameof(Auction.CurrentBidAmount))]
+    [MapperIgnoreSource(nameof(Auction.LeaderMaxBid))]
     [MapperIgnoreSource(nameof(Auction.CreatorParticipant))]
     [MapperIgnoreSource(nameof(Auction.LeaderParticipantId))]
     [MapperIgnoreSource(nameof(Auction.LeaderParticipant))]
@@ -35,4 +38,6 @@ public static partial class Mapper
     public static partial Response ToResponse(Auction auction);
 
     private static string MapStatus(AuctionStatus status) => status.Value;
+    private static string MapCategory(AuctionCategory category) => category.Value;
+    private static string MapCondition(ItemCondition condition) => condition.Value;
 }

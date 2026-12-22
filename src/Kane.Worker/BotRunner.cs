@@ -54,8 +54,8 @@ public sealed class BotRunner(IServiceScopeFactory scopes, BotSettings settings,
 
     private Task ExecuteAsync(BotMove move, CancellationToken ct) => move switch
     {
-        CreateAuctionMove m => SendAsync(m.BotId, new CreateAuction.Command(m.Title, m.Description, m.StartingPrice, m.MinIncrement, m.DurationMinutes), ct),
-        PlaceBidMove m => SendAsync(m.BotId, PlaceBid.Command.For(m.BotId, m.AuctionId, m.Amount), ct),
+        CreateAuctionMove m => SendAsync(m.BotId, new CreateAuction.Command(m.Item.Title, m.Item.Description, m.StartingPrice, m.MinIncrement, m.DurationMinutes, Category: m.Item.Category, Condition: m.Item.Condition), ct),
+        PlaceBidMove m => SendAsync(m.BotId, PlaceBid.Command.For(m.BotId, m.AuctionId, m.Amount, m.MaxAmount), ct),
         _ => throw new InvalidOperationException($"Jogada desconhecida: {move.GetType().Name}."),
     };
 

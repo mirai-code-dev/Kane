@@ -9,8 +9,8 @@ public sealed class Validator : AbstractValidator<Query>
     {
         RuleFor(x => x.Text).MaximumLength(120);
         // Status desconhecido é erro de quem chama; ignorar em silêncio listaria tudo e esconderia o engano.
-        RuleFor(x => x.Status).Must(s => AuctionStatus.TryFromValue(s!, out _))
+        RuleFor(x => x.Status).Must(s => s == Query.Sold || AuctionStatus.TryFromValue(s!, out _))
             .When(x => x.Status is not null)
-            .WithMessage("Status inválido. Use Open ou Closed.");
+            .WithMessage("Status inválido. Use Open, Closed ou Sold.");
     }
 }

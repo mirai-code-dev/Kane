@@ -6,28 +6,40 @@ public sealed record AuctionView(Guid Id, Guid CreatorId, Guid? LeaderId, long N
 
 public abstract record BotMove;
 
-public sealed record CreateAuctionMove(Guid BotId, string Title, string Description, long StartingPrice, long MinIncrement, int DurationMinutes) : BotMove;
+public sealed record CreateAuctionMove(Guid BotId, Item Item, long StartingPrice, long MinIncrement, int DurationMinutes) : BotMove;
 
-public sealed record PlaceBidMove(Guid BotId, Guid AuctionId, long Amount) : BotMove;
+public sealed record PlaceBidMove(Guid BotId, Guid AuctionId, long Amount, long? MaxAmount = null) : BotMove;
+
+public sealed record Item(string Title, string Description, string Category, string Condition);
 
 /// <summary>Pura e sem I/O. Quem executa (e vê 409, saldo, corrida) é o Worker, pelos mesmos casos de uso de qualquer participante:
 /// o bot nunca fura uma regra que o humano respeita.</summary>
 public sealed class BotStrategy(BotSettings settings)
 {
-    private static readonly (string Title, string Description)[] Catalog =
+    private const double ProxyChance = 0.3;
+
+    // Curtos de propósito: ninguém numa demonstração espera mais que isto para ver um leilão acabar.
+    private const int MinDurationMinutes = 1;
+    private const int MaxDurationMinutes = 3;
+
+    private static readonly Item[] Catalog =
     [
-        ("Relógio de bolso de 1923", "Corda manual, caixa de prata."),
-        ("Máquina de escrever Olivetti", "Funcionando, com fita nova."),
-        ("Disco de vinil raro", "Prensagem original, capa em bom estado."),
-        ("Câmera analógica de 35 mm", "Com lente 50 mm e estojo de couro."),
-        ("Mapa antigo de Lisboa", "Reprodução em papel de algodão."),
-        ("Cadeira de design dos anos 60", "Madeira clara, estofado refeito."),
-        ("Telefone de disco", "Preto, completo e funcionando."),
-        ("Rádio a válvula", "Recebe AM e ondas curtas."),
-        ("Lampião de latão", "Para querosene, peça de coleção."),
-        ("Coleção de selos", "Cerca de 300 selos catalogados."),
-        ("Bússola de marinheiro", "Latão e vidro, agulha firme."),
-        ("Microscópio de laboratório", "Três objetivas e base de ferro."),
+        new("Relógio de bolso de 1923", "Corda manual, caixa de prata.", "Timepieces", "Restored"),
+        new("Máquina de escrever Olivetti", "Funcionando, com fita nova.", "Collectibles", "Good"),
+        new("Disco de vinil raro", "Prensagem original, capa em bom estado.", "Music", "Excellent"),
+        new("Câmera analógica de 35 mm", "Com lente 50 mm e estojo de couro.", "Photography", "Good"),
+        new("Mapa antigo de Lisboa", "Reprodução em papel de algodão.", "Maps", "Excellent"),
+        new("Cadeira de design dos anos 60", "Madeira clara, estofado refeito.", "Furniture", "Restored"),
+        new("Telefone de disco", "Preto, completo e funcionando.", "Electronics", "Good"),
+        new("Rádio a válvula", "Recebe AM e ondas curtas.", "Electronics", "Worn"),
+        new("Lampião de latão", "Para querosene, peça de coleção.", "Collectibles", "Worn"),
+        new("Coleção de selos", "Cerca de 300 selos catalogados.", "Collectibles", "Excellent"),
+        new("Bússola de marinheiro", "Latão e vidro, agulha firme.", "Maps", "Good"),
+        new("Microscópio de laboratório", "Três objetivas e base de ferro.", "Science", "Good"),
+        new("Toca-discos de 1972", "Correia nova, agulha incluída.", "Music", "Restored"),
+        new("Globo terrestre de mesa", "Mapa político dos anos 50.", "Maps", "Worn"),
+        new("Câmera de filme 8 mm", "Com projetor e três rolos.", "Photography", "Good"),
+        new("Estante modular de nogueira", "Quatro módulos, prateleiras ajustáveis.", "Furniture", "Excellent"),
     ];
 
     public IReadOnlyList<BotMove> Plan(IReadOnlyList<BotView> bots, IReadOnlyList<AuctionView> openAuctions, Random random, DateTimeOffset now)
@@ -55,8 +67,13 @@ public sealed class BotStrategy(BotSettings settings)
             if (amount > credits[bot.Id])
                 amount = auction.NextMinimumBid;
 
-            credits[bot.Id] -= amount;
-            moves.Add(new PlaceBidMove(bot.Id, auction.Id, amount));
+            // Parte dos bots usa o lance automático, para a demonstração mostrar o sistema cobrindo rivais.
+            long? ceiling = random.NextDouble() < ProxyChance ? amount + random.Next(1, 5) * auction.MinIncrement : null;
+            if (ceiling > credits[bot.Id])
+                ceiling = null;
+
+            credits[bot.Id] -= ceiling ?? amount;
+            moves.Add(new PlaceBidMove(bot.Id, auction.Id, amount, ceiling));
         }
 
         return moves;
@@ -64,9 +81,9 @@ public sealed class BotStrategy(BotSettings settings)
 
     private static CreateAuctionMove NewAuction(Guid botId, Random random)
     {
-        var (title, description) = Catalog[random.Next(Catalog.Length)];
+        var item = Catalog[random.Next(Catalog.Length)];
         var starting = random.Next(5, 51) * 10L;            // 50 a 500
         var increment = Math.Max(5, starting / 10 / 5 * 5); // ~10% do preço, de 5 em 5
-        return new CreateAuctionMove(botId, title, description, starting, increment, random.Next(2, 9));
+        return new CreateAuctionMove(botId, item, starting, increment, random.Next(MinDurationMinutes, MaxDurationMinutes + 1));
     }
 }

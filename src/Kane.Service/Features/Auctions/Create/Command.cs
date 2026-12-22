@@ -20,4 +20,6 @@ public sealed record Command(
     int DurationMinutes,
     int AntiSnipingWindowSeconds = Defaults.AntiSnipingSeconds,
     int AntiSnipingExtensionSeconds = Defaults.AntiSnipingSeconds,
-    int MaxExtensions = Defaults.MaxExtensions) : ICommand<Response>;
+    int MaxExtensions = Defaults.MaxExtensions,
+    string? Category = null,
+    string? Condition = null) : ICommand<Response>;
