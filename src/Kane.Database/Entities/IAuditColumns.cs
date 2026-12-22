@@ -1,8 +1,7 @@
 namespace Kane.Database.Entities;
 
 /// <summary>Preenchida sozinha no SaveChanges (AuditColumnsInterceptor); o handler nunca toca nestas datas.</summary>
-public interface IAuditColumns
+public interface IAuditColumns : ICreatedAt
 {
-    DateTimeOffset CreatedAt { get; set; }
     DateTimeOffset? UpdatedAt { get; set; }
 }

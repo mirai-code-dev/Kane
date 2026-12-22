@@ -7,6 +7,10 @@ namespace Kane.Database;
 
 public static class DatabaseRegistration
 {
+    /// <summary>SQL Server de desenvolvimento em contêiner local. Nunca é usado fora do ambiente Development.</summary>
+    public const string LocalDevelopmentConnectionString =
+        "Server=127.0.0.1,1433;Database=Kane;User Id=sa;Password=Dev-Passw0rd-1;TrustServerCertificate=True";
+
     /// <summary>Única chamada que o host faz para ter o banco: entidade nova = arquivo novo, nada aqui muda.</summary>
     public static TBuilder AddKaneDatabase<TBuilder>(this TBuilder builder, string connectionString)
         where TBuilder : IHostApplicationBuilder

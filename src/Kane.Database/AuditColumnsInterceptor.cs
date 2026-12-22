@@ -24,10 +24,14 @@ public sealed class AuditColumnsInterceptor(TimeProvider clock) : SaveChangesInt
     {
         if (context is null) return;
         var now = clock.GetUtcNow();
-        foreach (var entry in context.ChangeTracker.Entries<IAuditColumns>())
+        foreach (var entry in context.ChangeTracker.Entries<ICreatedAt>())
         {
             if (entry.State == EntityState.Added) entry.Entity.CreatedAt = now;
-            else if (entry.State == EntityState.Modified) entry.Entity.UpdatedAt = now;
+        }
+
+        foreach (var entry in context.ChangeTracker.Entries<IAuditColumns>())
+        {
+            if (entry.State == EntityState.Modified) entry.Entity.UpdatedAt = now;
         }
     }
 }

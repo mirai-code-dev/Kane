@@ -9,7 +9,7 @@ public class KaneDbContextFactory : IDesignTimeDbContextFactory<KaneDbContext>
     public KaneDbContext CreateDbContext(string[] args)
     {
         var connection = Environment.GetEnvironmentVariable("KANE_CONNECTION")
-            ?? "Server=localhost,1433;Database=Kane;User Id=sa;Password=Dev-Passw0rd-1;TrustServerCertificate=True";
+            ?? DatabaseRegistration.LocalDevelopmentConnectionString;
         var options = new DbContextOptionsBuilder<KaneDbContext>().UseSqlServer(connection).Options;
         return new KaneDbContext(options);
     }
