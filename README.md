@@ -25,6 +25,7 @@ There is no results section: without a real measurement it does not exist. When 
 - **Anonymous session.** One click creates a participant with a generated name and a short-lived JWT. No email, no password, no personal data.
 - **Fictional credits.** Each session starts with a fixed balance. The session expires after about 24 hours, and the Worker deletes it once nothing points to it any more (see Trade-offs).
 - **Reserved balance.** While a participant leads, that amount is held. One balance can lead only one auction at a time, so it cannot win two concurrent auctions it could pay for only once.
+- **Automatic bid.** A bid can carry a ceiling: the system covers rival bids on the bidder's behalf, only as much as needed, up to that ceiling. What is held is the ceiling; when the auction closes the winner pays the final price and the surplus returns to the balance. A rival bid that does not pass the ceiling is covered on the spot (the response says so).
 - **Anti-sniping, per auction.** A bid in the last N seconds pushes the end by M seconds (30 and 30 by default; 0 and 0 turns it off). Extensions are capped (10 by default, up to 100): after the cap the bid still counts but the end no longer moves, so continuous bidding cannot keep an auction open forever. Only the auction's creator sets N, M and the cap.
 - **Roles.** A session carries a role (`participant`; the Worker and bot use `system`). Use cases require roles, not one permission per action.
 - **Server clock.** The client only displays the countdown; the server closes the auction.
@@ -76,6 +77,8 @@ The order is a mechanism, not a preference: swapping two lines switches off a gu
 
 **Reserved balance instead of checking the balance only at close.** Gains: a balance cannot lead several auctions it could pay for only once. Loses: more writes per bid (reserve the new leader, release the old one), all in the same transaction. Checking only at close is simpler, but lets one balance "win" twice.
 
+**Hold the ceiling, not the current price, for automatic bids.** Gains: the system can raise the leader's bid with no new balance check, so it can never promise money the participant has already spent elsewhere. Loses: the balance looks lower than what is really owed until the auction closes (the surplus is released then). Holding only the current price would free more balance, but an automatic raise could fail for lack of funds halfway through a fight.
+
 **Outbox plus a dispatcher instead of publishing right after the commit.** A use case writes the event in the same transaction as the change, and a dispatcher in the Api reads the table and pushes it over SignalR. Gains: no lost or phantom events if the process dies between commit and publish, and events written by the Worker (auction closed) reach the browser with no link between the two processes. Loses: up to about 250 ms of delay from polling, and it assumes a single Api instance; with several, each reaches only its own clients and the path is a backplane (Redis or Azure SignalR) plus claiming messages in the database. Publishing in-process after the commit is simpler, but only works for events the Api itself caused.
 
 **Bots are real participants that go through the same use cases.** The Worker keeps a few bots (named "Bot ...", so nobody mistakes them for people) that create auctions and bid, so a visitor who arrives alone finds a live auction house. A pure `BotStrategy` decides what to do; the Worker runs each move through the same `Create` and `Place` use cases as an `ActAs` participant. Gains: a bot can never break a rule a person obeys (own auction, balance, minimum bid), and the demo exercises the real path, including concurrency. Loses: the bot adds load and rows, which is why it has its own ledger purge and refill. A bot that writes straight to the tables would be simpler and cheaper, but would prove nothing.
@@ -122,6 +125,7 @@ The demo seed, with fictional data, arrives together with the bot. Integration t
 - [x] Transactional outbox and SignalR for real time (new bid, outbid, auction closed)
 - [x] Two-level idempotency (key derived from the data) and expiry of old keys and delivered events
 - [x] Bot and cleanup of expired sessions and old auctions in the Worker
+- [x] Item data (category, condition), automatic bid and who is watching
 - [ ] Concurrency tests against a real SQL Server, and architecture tests
 - [ ] Front end and public hosting
 

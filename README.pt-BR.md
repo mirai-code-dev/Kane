@@ -25,6 +25,7 @@ Não há seção de resultado: sem medição real, ela não existe. Quando houve
 - **Sessão anônima.** Um clique cria um participante com nome gerado e um JWT curto. Sem e-mail, sem senha, sem dado pessoal.
 - **Créditos fictícios.** Cada sessão começa com um saldo fixo. A sessão expira em cerca de 24 horas, e o Worker a apaga quando nada mais aponta para ela (ver Trade-offs).
 - **Saldo reservado.** Enquanto um participante lidera, o valor fica reservado. Um mesmo saldo só lidera um leilão por vez, então não "vence" dois leilões simultâneos que só poderia pagar uma vez.
+- **Lance automático.** Um lance pode levar um teto: o sistema cobre os lances rivais em nome de quem o deu, só o necessário, até esse teto. O que fica reservado é o teto; no encerramento o vencedor paga o preço final e a sobra volta ao saldo. Um lance rival que não passa do teto é coberto na hora (a resposta avisa).
 - **Anti-sniping, por leilão.** Lance nos últimos N segundos empurra o fim em M segundos (30 e 30 por padrão; 0 e 0 desliga). As prorrogações têm teto (10 por padrão, até 100): depois dele o lance continua valendo, mas o fim não anda mais, então lances contínuos não seguram o leilão aberto para sempre. Só o criador do leilão define N, M e o teto.
 - **Cargos.** A sessão carrega um cargo (`participant`; o Worker e o bot usam `system`). Os casos de uso exigem cargos, não uma permissão por ação.
 - **Relógio do servidor.** O cliente só mostra a contagem; quem encerra é o servidor.
@@ -76,6 +77,8 @@ A ordem é mecanismo, não preferência: trocar duas linhas desliga uma garantia
 
 **Saldo reservado em vez de conferir só no encerramento.** Ganha: um saldo não lidera vários leilões que só poderia pagar uma vez. Perde: mais escritas por lance (reservar o novo líder, liberar o antigo), todas na mesma transação. Conferir só no fim é mais simples, mas deixa um saldo "vencer" duas vezes.
 
+**Reservar o teto, não o preço atual, no lance automático.** Ganha: o sistema pode subir o lance do líder sem nova checagem de saldo, então nunca promete dinheiro que o participante já gastou em outro lugar. Perde: o saldo parece menor que o devido até o encerramento (a sobra é liberada então). Reservar só o preço atual liberaria mais saldo, mas uma subida automática poderia falhar por falta de fundos no meio da disputa.
+
 **Outbox com dispatcher em vez de publicar logo depois do commit.** O caso de uso grava o evento na mesma transação da mudança, e um dispatcher no Api lê a tabela e empurra por SignalR. Ganha: nenhum evento perdido ou fantasma se o processo cair entre o commit e a publicação, e os eventos gravados pelo Worker (leilão encerrado) chegam ao navegador sem ligação entre os dois processos. Perde: cerca de 250 ms de atraso por causa do polling, e pressupõe uma única instância do Api; com várias, cada uma só alcança os próprios clientes, e o caminho é um backplane (Redis ou Azure SignalR) mais a reivindicação das mensagens no banco. Publicar em memória depois do commit é mais simples, mas só vale para eventos que o próprio Api causou.
 
 **Bots são participantes de verdade e passam pelos mesmos casos de uso.** O Worker mantém alguns bots (chamados "Bot ...", para ninguém confundir com pessoas) que criam leilões e dão lances, então quem chega sozinho encontra uma casa de leilões viva. Uma `BotStrategy` pura decide o que fazer; o Worker executa cada jogada pelos mesmos casos de uso `Create` e `Place`, como um participante (`ActAs`). Ganha: o bot nunca fura uma regra que uma pessoa respeita (leilão próprio, saldo, lance mínimo), e a demonstração exercita o caminho real, inclusive a concorrência. Perde: o bot gera carga e linhas, por isso tem expurgo de extrato e recarga próprios. Um bot que escrevesse direto nas tabelas seria mais simples e barato, mas não provaria nada.
@@ -122,6 +125,7 @@ O seed de demonstração, com dados fictícios, entra junto com o bot. Os testes
 - [x] Outbox transacional e SignalR para o tempo real (novo lance, lance coberto, leilão encerrado)
 - [x] Idempotência em dois níveis (chave derivada dos dados) e expurgo de chaves e eventos antigos
 - [x] Bot e limpeza de sessões vencidas e leilões antigos no Worker
+- [x] Dados do item (categoria, condição), lance automático e quem está vendo
 - [ ] Testes de concorrência com SQL Server real e testes de arquitetura
 - [ ] Front-end e hospedagem pública
 
