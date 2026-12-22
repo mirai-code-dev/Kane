@@ -1,0 +1,97 @@
+<p align="center">
+  <img src="docs/banner.png" alt="Kane, leilão em tempo real. Feito por Mirai Code." width="100%">
+</p>
+
+Kane é um leilão ao vivo: vários participantes dão lances no mesmo item ao mesmo tempo, e o servidor decide quem está na frente. Os dados são fictícios e não existe dinheiro real.
+
+> **Estado atual: em construção.** O esqueleto, o modelo de dados e o pipeline de casos de uso estão prontos e testados. Os casos de uso (sessão, leilão, lance), a API e o tempo real ainda não existem. A seção [Roadmap](#roadmap) diz o que falta.
+
+## O nome
+
+Em japonês, 金 (dinheiro) e 鐘 (sino) se escrevem diferente e se leem igual: *kane*. Um leilão é isso, dinheiro e um sino que marca o fim. *Kyōbai* (競売) é a palavra para leilão.
+
+## Problema e solução
+
+**Problema.** Quando dois lances chegam no mesmo milissegundo, alguém precisa ganhar, e o saldo de quem perdeu não pode ficar preso nem negativo. É um problema pequeno de enunciar e fácil de errar: corrida entre requisições, reserva de crédito, repetição de requisição pela rede, fim do leilão decidido pelo relógio do cliente.
+
+**Solução.** Um backend .NET em que o banco é a fonte da verdade da concorrência (índice único e `RowVersion`), cada lance é idempotente, o saldo líder fica reservado e é devolvido quando outro cobre, e o fim do leilão é decidido pelo relógio do servidor. Um bot simula participantes para a demonstração nunca ficar parada.
+
+Não há seção de resultado: sem medição real, ela não existe. Quando houver teste de carga, o número entra aqui.
+
+## Regras de negócio
+
+- **Sessão anônima.** Um clique cria um participante com nome gerado e um JWT curto. Sem e-mail, sem senha, sem dado pessoal.
+- **Créditos fictícios.** Cada sessão começa com um saldo fixo. O lance líder fica reservado e volta quando outro participante o cobre. A sessão expira em cerca de 24 horas e o Worker a apaga.
+- **Anti-sniping.** Lance perto do fim estende o leilão.
+- **Relógio do servidor.** O cliente só mostra a contagem; quem encerra é o servidor.
+
+## Stack
+
+.NET 10, ASP.NET, EF Core 10 (code first) e SQL Server. Mediator (gerado por source generator), FluentValidation e Mapperly. Testes com xUnit v3 e, para os de banco, SQL Server real em contêiner (Testcontainers). Front-end em repositório à parte.
+
+## Arquitetura
+
+Vertical Slice com focused services. As camadas só dependem das de baixo:
+
+```
+Common  ->  Database  ->  Service  ->  Infrastructure  ->  Api | Worker
+```
+
+| Projeto | Papel |
+|---|---|
+| `Kane.Common` | Kernel sem referências: enums, constantes (como as permissões) e helpers puros. |
+| `Kane.Database` | `DbContext`, entidades, configurações e migrations. Não decide regra, só descreve como os dados são guardados. |
+| `Kane.Service` | Onde mora a regra. Uma pasta em `Features/` é um caso de uso, com `Command`, `Handler`, `Response`, `Validator` e `Mapper`. |
+| `Kane.Infrastructure` | Implementação das portas que o núcleo declara (SDKs e serviços externos). |
+| `Kane.Api` / `Kane.Worker` | Os hosts: HTTP e SignalR, e o processo de fundo (bot, limpeza de sessões expiradas). |
+
+### O pipeline de um caso de uso
+
+Todo Command e Query passa pelos mesmos behaviors, nesta ordem (o primeiro é o mais externo):
+
+| # | Behavior | O que garante |
+|---|---|---|
+| 1 | `NestedRequestGuard` | Um handler nunca chama outro handler. A lógica comum vira um service. |
+| 2 | `Authorization` | Sem permissão não se gasta nada. Todo request declara `[RequirePermission]` ou `[AnonymousAccess]`; sem nenhum dos dois, é negado. |
+| 3 | `Validation` | Request inválido não abre transação. Responde 400 com os erros por campo. |
+| 4 | `Transaction` | Command abre uma transação, o handler roda, há um único `SaveChanges` e o commit. Violação de índice único vira 409. |
+
+A ordem é mecanismo, não preferência: trocar duas linhas desliga uma garantia. Por isso cada behavior tem teste próprio.
+
+## Trade-offs
+
+**SQL Server em vez de PostgreSQL.** Ganha: é o banco que a base de padrões da Mirai Code usa, e os testes rodam contra ele de verdade. Perde: Postgres é gratuito em qualquer hospedagem e mais comum em demos públicas. Faria sentido migrar se a hospedagem pública pesar no custo.
+
+**Mediator por source generator em vez de MediatR.** Ganha: sem reflexão em tempo de execução, handler que falta vira erro de compilação, e não há licença comercial para controlar. Perde: o ecossistema e os exemplos do MediatR são bem maiores.
+
+**Autorização no pipeline, negando por padrão.** O atributo fica no Command/Query e o behavior confere, então o caso de uso é protegido em qualquer host (a API e o bot do Worker). Ganha: esquecer o atributo falha alto em vez de abrir o caso de uso. Perde: toda request, até as públicas, precisa de uma declaração. A alternativa, um filter do ASP.NET, é mais simples, mas só protege HTTP.
+
+**Sessão anônima em vez de cadastro.** Ganha: nenhum dado pessoal, nada de LGPD, e o demo começa em um clique. Perde: não há histórico entre visitas. Cadastro opcional fica como evolução possível.
+
+**Concorrência otimista em vez de lock.** `RowVersion` no leilão e índice único em `(AuctionId, Amount)`. Ganha: sem bloqueio e sem deadlock com muitos lances. Perde: quem perde a corrida precisa tentar de novo. Para um leilão, em que só um lance pode ser o maior, é o comportamento certo.
+
+## Como rodar
+
+Pré-requisito: .NET SDK 10.
+
+```bash
+dotnet build Kane.slnx
+dotnet test --solution Kane.slnx      # runner Microsoft.Testing.Platform, configurado no global.json
+dotnet run --project src/Kane.Api     # GET /health responde 200
+```
+
+O banco ainda não precisa estar de pé: a migration `InitialCreate` existe, mas nenhum caso de uso grava. O seed de demonstração, com dados fictícios, entra junto com o bot. Os testes de integração vão exigir um runtime de contêiner (Docker ou Podman) para subir o SQL Server.
+
+## Roadmap
+
+- [x] Esqueleto em camadas, entidades e migration inicial
+- [x] Pipeline do Mediator com testes
+- [ ] Sessão anônima (participante, saldo inicial, JWT)
+- [ ] Criar leilão, dar lance (idempotente), encerrar e buscar com paginação
+- [ ] Outbox transacional e idempotência em dois níveis
+- [ ] SignalR para o tempo real
+- [ ] Bot e limpeza de sessões no Worker
+- [ ] Testes de concorrência com SQL Server real e testes de arquitetura
+- [ ] Front-end e hospedagem pública
+
+Feito por [Mirai Code](https://miraicode.dev).
