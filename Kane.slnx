@@ -8,6 +8,7 @@
     <Project Path="src/Kane.Worker/Kane.Worker.csproj" />
   </Folder>
   <Folder Name="/test/">
+    <Project Path="test/Kane.Api.Tests/Kane.Api.Tests.csproj" />
     <Project Path="test/Kane.Service.Tests/Kane.Service.Tests.csproj" />
   </Folder>
 </Solution>
