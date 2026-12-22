@@ -15,6 +15,9 @@ public sealed class AppExceptionHandler(IProblemDetailsService problems, ILogger
         if (isServerError)
             logger.LogError(exception, "Falha interna ao processar {Path}", context.Request.Path);
 
+        if (app.StatusCode is 401 or 403)
+            logger.LogInformation("Acesso negado em {Path}: {Reason}", context.Request.Path, app.Message); // o motivo fica só no log
+
         var details = new ProblemDetails
         {
             Status = app.StatusCode,

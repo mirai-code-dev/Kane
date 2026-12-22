@@ -30,7 +30,12 @@ builder.Services.AddSingleton<AuctionPresence>();
 builder.Services.AddSingleton<Microsoft.AspNetCore.SignalR.IUserIdProvider, SubUserIdProvider>();
 builder.Services.AddHostedService<OutboxDispatcher>();
 builder.Services.AddKaneDocs();
-builder.Services.AddProblemDetails();
+// 401 e 403 dizem o mesmo para todo mundo: explicar qual regra barrou (sessão, criador, cargo) ensinaria as rotas a quem não devia saber.
+builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
+{
+    if (context.ProblemDetails.Status is StatusCodes.Status401Unauthorized or StatusCodes.Status403Forbidden)
+        context.ProblemDetails.Title = "Você não tem permissão.";
+});
 builder.Services.AddExceptionHandler<AppExceptionHandler>();
 
 var app = builder.Build();

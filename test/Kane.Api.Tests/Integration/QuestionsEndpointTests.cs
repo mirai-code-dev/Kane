@@ -60,7 +60,10 @@ public sealed class QuestionsEndpointTests(KaneApiFactory factory)
         var dono = await NovoParticipanteAsync();
         var leilao = await CriarLeilaoAsync(dono);
 
-        Assert.Equal(HttpStatusCode.Forbidden, (await PerguntarAsync(dono, leilao)).StatusCode);
+        var http = await PerguntarAsync(dono, leilao);
+
+        Assert.Equal(HttpStatusCode.Forbidden, http.StatusCode);
+        Assert.Contains("Você não tem permissão.", await http.Content.ReadAsStringAsync(Ct)); // sem dizer qual regra barrou
     }
 
     [Fact]

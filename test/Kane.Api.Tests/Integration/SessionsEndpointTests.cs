@@ -42,6 +42,15 @@ public sealed class SessionsEndpointTests(KaneApiFactory factory)
     }
 
     [Fact]
+    public async Task Sem_token_a_resposta_nao_explica_o_motivo()
+    {
+        var http = await factory.CreateClient().GetAsync("/api/auctions", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, http.StatusCode);
+        Assert.Contains("Você não tem permissão.", await http.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public async Task Token_emitido_e_aceito_na_autenticacao()
     {
         var client = factory.CreateClient();
