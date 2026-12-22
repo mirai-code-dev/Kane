@@ -104,7 +104,7 @@ O seed de demonstração, com dados fictícios, entra junto com o bot. Os testes
 - [x] Pipeline do Mediator com testes
 - [x] Sessão anônima (participante, saldo inicial, JWT)
 - [x] Criar leilão e dar lance (saldo reservado, anti-sniping, concorrência otimista)
-- [ ] Encerrar leilão e buscar com paginação
+- [x] Encerrar leilão (Worker) e buscar com paginação
 - [ ] Outbox transacional e idempotência em dois níveis
 - [ ] SignalR para o tempo real
 - [ ] Bot e limpeza de sessões no Worker

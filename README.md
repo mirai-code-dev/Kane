@@ -104,7 +104,7 @@ The demo seed, with fictional data, arrives together with the bot. Integration t
 - [x] Mediator pipeline with tests
 - [x] Anonymous session (participant, starting balance, JWT)
 - [x] Create auction and place bid (reserved balance, anti-sniping, optimistic concurrency)
-- [ ] Close auction, and search with pagination
+- [x] Close auction (Worker) and search with pagination
 - [ ] Transactional outbox and two-level idempotency
 - [ ] SignalR for real time
 - [ ] Bot and session cleanup in the Worker

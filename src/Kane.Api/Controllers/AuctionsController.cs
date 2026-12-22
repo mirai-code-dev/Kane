@@ -1,6 +1,8 @@
+using Kane.Common.Pagination;
 using Mediator;
 using Microsoft.AspNetCore.Mvc;
 using Create = Kane.Service.Features.Auctions.Create;
+using Search = Kane.Service.Features.Auctions.Search;
 
 namespace Kane.Api.Controllers;
 
@@ -20,5 +22,18 @@ public class AuctionsController(ISender sender) : ControllerBase
     {
         var response = await sender.Send(command, cancellationToken);
         return StatusCode(StatusCodes.Status201Created, response);
+    }
+
+    [HttpGet]
+    [EndpointSummary("Buscar leilões")]
+    [EndpointDescription("Lista paginada, do mais novo para o mais antigo. pageSize vai até 50.")]
+    [ProducesResponseType<PagedResponse<Search.AuctionSummary>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> BuscarLeiloes(
+        [FromQuery] string? text, [FromQuery] string? status, [FromQuery] int page = 1, [FromQuery] int pageSize = PaginationParameters.DefaultPageSize,
+        CancellationToken cancellationToken = default)
+    {
+        var response = await sender.Send(new Search.Query(text, status, new PaginationParameters(page, pageSize)), cancellationToken);
+        return Ok(response);
     }
 }
