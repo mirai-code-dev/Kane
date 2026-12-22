@@ -1,0 +1,107 @@
+<p align="center">
+  <img src="docs/banner.en.png" alt="Kane, a real-time auction. Made by Mirai Code." width="100%">
+</p>
+
+[Português](README.pt-BR.md)
+
+Kane is a live auction: many participants bid on the same item at the same time, and the server decides who is ahead. All data is fictional and no real money is involved.
+
+> **Status: work in progress.** The skeleton, the data model and the use-case pipeline are done and tested. The use cases (session, auction, bid), the API and the real-time layer do not exist yet. The [Roadmap](#roadmap) lists what is missing.
+
+## The name
+
+In Japanese, 金 (money) and 鐘 (bell) are written differently and read the same: *kane*. An auction is exactly that, money and a bell that marks the end. *Kyōbai* (競売) is the word for auction.
+
+## Problem and solution
+
+**Problem.** When two bids arrive in the same millisecond, someone has to win, and the loser's balance can be neither stuck nor negative. It is easy to state and easy to get wrong: races between requests, credit holds, requests repeated by the network, an auction ending on the client's clock.
+
+**Solution.** A .NET backend where the database is the source of truth for concurrency (unique index and `RowVersion`), every bid is idempotent, the leading bid's credit is held and released when someone outbids it, and the server clock decides when an auction ends. A bot simulates participants so the demo never sits idle.
+
+There is no results section: without a real measurement it does not exist. When there is a load test, the number goes here.
+
+## Business rules
+
+- **Anonymous session.** One click creates a participant with a generated name and a short-lived JWT. No email, no password, no personal data.
+- **Fictional credits.** Each session starts with a fixed balance. The leading bid's amount is held and returned when another participant outbids it. The session expires after about 24 hours and the Worker deletes it.
+- **Anti-sniping.** A bid close to the end extends the auction.
+- **Server clock.** The client only displays the countdown; the server closes the auction.
+
+## Stack
+
+.NET 10, ASP.NET, EF Core 10 (code first) and SQL Server. Mediator (source generated), FluentValidation and Mapperly. Tests with xUnit v3 and, for database tests, a real SQL Server in a container (Testcontainers). The front end lives in a separate repository.
+
+## Architecture
+
+Vertical slice with focused services. Layers only depend on the ones below:
+
+```
+Common  ->  Database  ->  Service  ->  Infrastructure  ->  Api | Worker
+```
+
+| Project | Role |
+|---|---|
+| `Kane.Common` | Dependency-free kernel: enums, constants (such as permissions) and pure helpers. |
+| `Kane.Database` | `DbContext`, entities, configurations and migrations. It describes how data is stored and decides no rules. |
+| `Kane.Service` | Where the rules live. A folder under `Features/` is one use case, with `Command`, `Handler`, `Response`, `Validator` and `Mapper`. |
+| `Kane.Infrastructure` | Implementations of the ports the core declares (SDKs and external services). |
+| `Kane.Api` / `Kane.Worker` | The hosts: HTTP and SignalR, and the background process (bot, expired-session cleanup). |
+
+### The use-case pipeline
+
+Every Command and Query goes through the same behaviors, in this order (the first is the outermost):
+
+| # | Behavior | What it guarantees |
+|---|---|---|
+| 1 | `NestedRequestGuard` | A handler never calls another handler. Shared logic becomes a service. |
+| 2 | `Authorization` | No permission, no work done. Every request declares `[RequirePermission]` or `[AnonymousAccess]`; with neither, it is denied. |
+| 3 | `Validation` | An invalid request never opens a transaction. Responds 400 with errors per field. |
+| 4 | `Transaction` | A Command opens a transaction, the handler runs, there is a single `SaveChanges`, then commit. A unique-index violation becomes 409. |
+
+The order is a mechanism, not a preference: swapping two lines switches off a guarantee. That is why each behavior has its own tests.
+
+## Trade-offs
+
+**SQL Server instead of PostgreSQL.** Gains: it is the database Mirai Code's shared standards use, and tests run against the real thing. Loses: Postgres is free on any host and more common in public demos. Migrating would make sense if public hosting cost becomes a concern.
+
+**Source-generated Mediator instead of MediatR.** Gains: no runtime reflection, a missing handler is a compile error, and there is no commercial license to track. Loses: MediatR has a much larger ecosystem and more examples.
+
+**Authorization in the pipeline, default-deny.** The attribute sits on the Command/Query and the behavior enforces it, so a use case is protected on any host (the API and the Worker's bot). Gains: forgetting the attribute fails loudly instead of opening the use case. Loses: every request, even public ones, needs a declaration. The alternative, an ASP.NET filter, is simpler but only protects HTTP.
+
+**Anonymous session instead of sign-up.** Gains: no personal data, no privacy-law exposure, and the demo starts in one click. Loses: no history between visits. Optional sign-up remains a possible evolution.
+
+**Optimistic concurrency instead of locks.** `RowVersion` on the auction and a unique index on `(AuctionId, Amount)`. Gains: no blocking and no deadlocks under many bids. Loses: whoever loses the race has to retry. In an auction, where only one bid can be the highest, that is the right behavior.
+
+## Running it
+
+Requires the .NET 10 SDK.
+
+```bash
+dotnet build Kane.slnx
+dotnet test --solution Kane.slnx      # Microsoft.Testing.Platform runner, set in global.json
+dotnet run --project src/Kane.Api     # GET /health returns 200
+```
+
+To run the use cases you need SQL Server. `compose.yaml` starts a local one (container runtime: Docker or Podman):
+
+```bash
+docker compose up -d        # or: podman compose up -d
+dotnet ef database update --project src/Kane.Database
+curl -X POST http://localhost:5000/api/sessions   # 201 with the anonymous session and its token
+```
+
+The demo seed, with fictional data, arrives together with the bot. Integration tests will start their own SQL Server through Testcontainers.
+
+## Roadmap
+
+- [x] Layered skeleton, entities and initial migration
+- [x] Mediator pipeline with tests
+- [ ] Anonymous session (participant, starting balance, JWT)
+- [ ] Create auction, place bid (idempotent), close, and search with pagination
+- [ ] Transactional outbox and two-level idempotency
+- [ ] SignalR for real time
+- [ ] Bot and session cleanup in the Worker
+- [ ] Concurrency tests against a real SQL Server, and architecture tests
+- [ ] Front end and public hosting
+
+Made by [Mirai Code](https://miraicode.dev).

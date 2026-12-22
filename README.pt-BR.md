@@ -2,6 +2,8 @@
   <img src="docs/banner.png" alt="Kane, leilão em tempo real. Feito por Mirai Code." width="100%">
 </p>
 
+[English](README.md)
+
 Kane é um leilão ao vivo: vários participantes dão lances no mesmo item ao mesmo tempo, e o servidor decide quem está na frente. Os dados são fictícios e não existe dinheiro real.
 
 > **Estado atual: em construção.** O esqueleto, o modelo de dados e o pipeline de casos de uso estão prontos e testados. Os casos de uso (sessão, leilão, lance), a API e o tempo real ainda não existem. A seção [Roadmap](#roadmap) diz o que falta.
@@ -80,7 +82,15 @@ dotnet test --solution Kane.slnx      # runner Microsoft.Testing.Platform, confi
 dotnet run --project src/Kane.Api     # GET /health responde 200
 ```
 
-O banco ainda não precisa estar de pé: a migration `InitialCreate` existe, mas nenhum caso de uso grava. O seed de demonstração, com dados fictícios, entra junto com o bot. Os testes de integração vão exigir um runtime de contêiner (Docker ou Podman) para subir o SQL Server.
+Para rodar os casos de uso é preciso um SQL Server. O `compose.yaml` sobe um local (runtime de contêiner: Docker ou Podman):
+
+```bash
+docker compose up -d        # ou: podman compose up -d
+dotnet ef database update --project src/Kane.Database
+curl -X POST http://localhost:5000/api/sessions   # 201 com a sessão anônima e o token
+```
+
+O seed de demonstração, com dados fictícios, entra junto com o bot. Os testes de integração sobem o próprio SQL Server via Testcontainers.
 
 ## Roadmap
 
