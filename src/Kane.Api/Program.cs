@@ -8,6 +8,7 @@ using Kane.Database;
 using Kane.Service;
 using Kane.Service.Infrastructure;
 using Kane.Service.Services.Sessions;
+using Microsoft.AspNetCore.HttpOverrides;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Host.UseDefaultServiceProvider(o => { o.ValidateOnBuild = true; o.ValidateScopes = true; });
@@ -39,6 +40,17 @@ builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = 
 builder.Services.AddExceptionHandler<AppExceptionHandler>();
 
 var app = builder.Build();
+
+// O IP real do cliente (limite de requisições) só vale vindo de proxy conhecido; sem a lista configurada, o cabeçalho é ignorado.
+if (app.Configuration.GetSection("ForwardedHeaders:KnownNetworks").Get<string[]>() is { Length: > 0 } networks)
+{
+    var forwarded = new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto, ForwardLimit = 1 };
+    forwarded.KnownIPNetworks.Clear();
+    forwarded.KnownProxies.Clear();
+    foreach (var network in networks)
+        forwarded.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
+    app.UseForwardedHeaders(forwarded);
+}
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();

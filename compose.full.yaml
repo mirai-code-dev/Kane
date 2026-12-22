@@ -1,0 +1,61 @@
+# A pilha inteira (banco, migração, Api, Worker e front) para hospedar ou rodar de ponta a ponta.
+# O compose.yaml continua sendo só o banco de desenvolvimento.
+#   cp .env.example .env   # e preencha os dois segredos
+#   docker compose -f compose.full.yaml up --build
+# Só o front (porta WEB_PORT) é publicado; Api e banco ficam na rede interna.
+# Os repositórios kane-web e mirai-code-ui ficam ao lado deste (ou apontados por KANE_WEB_DIR e MIRAI_UI_DIR).
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${SQL_PASSWORD:?defina SQL_PASSWORD no .env}
+      MSSQL_MEMORY_LIMIT_MB: "1536"
+    volumes:
+      - kane-sqldata:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q \"SELECT 1\" || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
+  migrate:
+    build: { context: ., target: migrate }
+    command: ["--connection", "Server=sqlserver;Database=Kane;User Id=sa;Password=${SQL_PASSWORD};TrustServerCertificate=True"]
+    depends_on:
+      sqlserver: { condition: service_healthy }
+
+  api:
+    build: { context: ., target: api }
+    environment:
+      ConnectionStrings__Kane: "Server=sqlserver;Database=Kane;User Id=sa;Password=${SQL_PASSWORD};TrustServerCertificate=True"
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?defina JWT_SIGNING_KEY no .env (32 bytes ou mais)}
+      # A rede interna do compose; só o proxy do front fala com a Api, então só ele é confiável para X-Forwarded-For.
+      ForwardedHeaders__KnownNetworks__0: "172.16.0.0/12"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+  worker:
+    build: { context: ., target: worker }
+    environment:
+      ConnectionStrings__Kane: "Server=sqlserver;Database=Kane;User Id=sa;Password=${SQL_PASSWORD};TrustServerCertificate=True"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ${KANE_WEB_DIR:-../kane-web}
+      additional_contexts:
+        mirai-ui: ${MIRAI_UI_DIR:-../mirai-code-ui}
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  kane-sqldata:
