@@ -8,5 +8,7 @@ public sealed class Validator : AbstractValidator<Command>
     {
         RuleFor(x => x.AuctionId).NotEmpty();
         RuleFor(x => x.Amount).GreaterThan(0);
+        // Esquecer de derivar a chave na borda falha alto em vez de desligar a idempotência em silêncio.
+        RuleFor(x => x.IdempotencyKey).NotEqual(Guid.Empty);
     }
 }

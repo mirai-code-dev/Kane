@@ -10,4 +10,5 @@ public partial class KaneDbContext(DbContextOptions<KaneDbContext> options) : Db
     public DbSet<Bid> Bids => Set<Bid>();
     public DbSet<CreditEntry> CreditEntries => Set<CreditEntry>();
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
+    public DbSet<IdempotencyRecord> IdempotencyRecords => Set<IdempotencyRecord>();
 }

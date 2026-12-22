@@ -6,6 +6,7 @@ using Kane.Database;
 using Kane.Infrastructure;
 using Kane.Service;
 using Kane.Service.Mediator.Authorization;
+using Kane.Service.Mediator.Idempotency;
 using Mediator;
 using Microsoft.AspNetCore.Authorization;
 using NetArchTest.Rules;
@@ -133,6 +134,17 @@ public sealed class ArchitectureTests
                     .Where(m => m.IsDefined(typeof(AllowAnonymousAttribute), false)).Select(m => $"{t.Name}.{m.Name}"));
 
         Assert.Equal(permitidos.Order(), anonimos.Order());
+    }
+
+    // ----- idempotência: a chave gravada precisa do rollback, então só Command pode declarar -----
+
+    [Fact]
+    public void Request_idempotente_e_sempre_command()
+    {
+        var queries = Messages().Where(t => typeof(IIdempotentRequest).IsAssignableFrom(t) && !typeof(IBaseCommand).IsAssignableFrom(t))
+            .Select(t => t.FullName);
+
+        Assert.Empty(queries);
     }
 
     // ----- listagens: toda query que devolve PagedResponse usa o contrato de paginação -----

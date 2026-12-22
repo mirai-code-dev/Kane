@@ -158,6 +158,26 @@ namespace Kane.Database.Migrations
                     b.ToTable("CreditEntries", (string)null);
                 });
 
+            modelBuilder.Entity("Kane.Database.Entities.IdempotencyRecord", b =>
+                {
+                    b.Property<Guid>("Key")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Response")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Key");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("IX_IdempotencyKeys_CreatedAt");
+
+                    b.ToTable("IdempotencyKeys", (string)null);
+                });
+
             modelBuilder.Entity("Kane.Database.Entities.OutboxMessage", b =>
                 {
                     b.Property<Guid>("Id")

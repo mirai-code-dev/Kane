@@ -58,7 +58,9 @@ Todo Command e Query passa pelos mesmos behaviors, nesta ordem (o primeiro é o 
 | 1 | `NestedRequestGuard` | Um handler nunca chama outro handler. A lógica comum vira um service. |
 | 2 | `Authorization` | Sem cargo não se gasta nada. Todo request declara `[RequireRole]` ou `[AnonymousAccess]`; sem nenhum dos dois, é negado. |
 | 3 | `Validation` | Request inválido não abre transação. Responde 400 com os erros por campo. |
-| 4 | `Transaction` | Command abre uma transação, o handler roda, há um único `SaveChanges` e o commit. Violação de índice único vira 409. |
+| 4 | `InMemoryIdempotent` | Primeiro nível, na memória do processo por cerca de um minuto. Duplicata que chega enquanto o primeiro roda recebe 409; a que chega depois recebe a mesma resposta. Não usa conexão. |
+| 5 | `Transaction` | Command abre uma transação, o handler roda, há um único `SaveChanges` e o commit. Violação de índice único ou corrida perdida no `RowVersion` vira 409. |
+| 6 | `DatabaseIdempotent` | Segundo nível, dentro da transação. A chave e a resposta são gravadas no mesmo commit do efeito, então o rollback desfaz a chave também. Dura cerca de 8 dias e sobrevive a reinício. |
 
 A ordem é mecanismo, não preferência: trocar duas linhas desliga uma garantia. Por isso cada behavior tem teste próprio.
 
@@ -75,6 +77,8 @@ A ordem é mecanismo, não preferência: trocar duas linhas desliga uma garantia
 **Saldo reservado em vez de conferir só no encerramento.** Ganha: um saldo não lidera vários leilões que só poderia pagar uma vez. Perde: mais escritas por lance (reservar o novo líder, liberar o antigo), todas na mesma transação. Conferir só no fim é mais simples, mas deixa um saldo "vencer" duas vezes.
 
 **Outbox com dispatcher em vez de publicar logo depois do commit.** O caso de uso grava o evento na mesma transação da mudança, e um dispatcher no Api lê a tabela e empurra por SignalR. Ganha: nenhum evento perdido ou fantasma se o processo cair entre o commit e a publicação, e os eventos gravados pelo Worker (leilão encerrado) chegam ao navegador sem ligação entre os dois processos. Perde: cerca de 250 ms de atraso por causa do polling, e pressupõe uma única instância do Api; com várias, cada uma só alcança os próprios clientes, e o caminho é um backplane (Redis ou Azure SignalR) mais a reivindicação das mensagens no banco. Publicar em memória depois do commit é mais simples, mas só vale para eventos que o próprio Api causou.
+
+**Chave de idempotência derivada dos dados, não gerada pelo cliente.** No lance, a chave é um hash de (participante, leilão, valor), montado na borda da API. Ganha: a retentativa sempre gera a mesma chave sem o cliente guardar nada, e a chave nunca depende de relógio, porque a retentativa acontece em outro horário. Uma retentativa atrasada (depois de o participante já ter sido coberto) devolve a resposta original em vez de um 409 confuso. Perde: não distingue repetição deliberada de retentativa, o que aqui não importa, pois dois lances iguais nunca são válidos. Uma chave gerada uma vez pelo cliente (cabeçalho `Idempotency-Key`) é a escolha certa quando os mesmos dados podem acontecer duas vezes de verdade, como pagar o mesmo valor à mesma pessoa.
 
 **Por que polling e não um aviso do banco ou do Worker?** As alternativas são uma notificação do SQL Server (Service Broker ou `SqlDependency`), o Worker chamando o Api por HTTP logo depois de gravar, ou um broker de mensagens (RabbitMQ, Azure Service Bus). Todas dão latência quase zero, mas cada uma traz uma peça a mais: prende o código a um recurso do banco, acopla os dois processos ou exige infraestrutura para manter. Consultar um índice filtrado pequeno a cada 250 ms custa quase nada, sobrevive ao reinício de qualquer um dos processos (o evento está na tabela) e 250 ms é imperceptível num leilão. Vale rever quando houver várias instâncias do Api, em que um broker ou um backplane será necessário de qualquer forma.
 
@@ -110,7 +114,7 @@ O seed de demonstração, com dados fictícios, entra junto com o bot. Os testes
 - [x] Criar leilão e dar lance (saldo reservado, anti-sniping, concorrência otimista)
 - [x] Encerrar leilão (Worker) e buscar com paginação
 - [x] Outbox transacional e SignalR para o tempo real (novo lance, lance coberto, leilão encerrado)
-- [ ] Idempotência em dois níveis (chave do cliente)
+- [x] Idempotência em dois níveis (chave derivada dos dados) e expurgo de chaves e eventos antigos
 - [ ] Bot e limpeza de sessões no Worker
 - [ ] Testes de concorrência com SQL Server real e testes de arquitetura
 - [ ] Front-end e hospedagem pública
