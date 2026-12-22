@@ -33,11 +33,12 @@ public sealed class Handler(KaneDbContext db, TimeProvider clock) : ICommandHand
         // Os lances saem junto (cascata); o extrato só perde o vínculo com o leilão (SetNull) e continua explicando o saldo.
         var auctions = await db.Auctions.Where(a => a.Status == AuctionStatus.Closed && a.ClosedAt < auctionLimit).ExecuteDeleteAsync(ct);
 
-        // Sessão vencida só sai quando nada mais aponta para ela (lance, leilão criado, liderança); o resto espera o leilão ser apagado.
+        // Sessão vencida só sai quando nada mais aponta para ela (lance, pergunta, leilão criado, liderança); o resto espera o leilão ser apagado.
         // Bot nunca é apagado. O extrato do participante vai junto (cascata).
         var participants = await db.Participants
             .Where(p => !p.IsBot && p.ExpiresAt < now
                 && !db.Bids.Any(b => b.ParticipantId == p.Id)
+                && !db.Questions.Any(q => q.AskerParticipantId == p.Id)
                 && !db.Auctions.Any(a => a.CreatorParticipantId == p.Id || a.LeaderParticipantId == p.Id))
             .ExecuteDeleteAsync(ct);
 

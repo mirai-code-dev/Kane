@@ -79,6 +79,17 @@ public sealed class BotStrategy(BotSettings settings)
         return moves;
     }
 
+    private static readonly string[] Replies =
+    [
+        "Sim, está como na descrição.",
+        "Posso combinar a entrega com o vencedor depois do leilão.",
+        "O estado é o que aparece na ficha; nada além do que está descrito.",
+        "Obrigado pela pergunta! O lance mínimo e o incremento estão na tela do leilão.",
+        "Funciona normalmente, é peça de uso real.",
+    ];
+
+    public string Reply(Random random) => Replies[random.Next(Replies.Length)];
+
     private static CreateAuctionMove NewAuction(Guid botId, Random random)
     {
         var item = Catalog[random.Next(Catalog.Length)];

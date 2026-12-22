@@ -7,7 +7,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Kane.Api.Hubs;
 
 /// <summary>
-/// Entrega pelo menos uma vez: se cair entre o envio e a gravação de <c>ProcessedAt</c>, a mensagem sai de novo; o consumidor tolera (o <c>BidId</c> identifica o lance).
+/// Entrega pelo menos uma vez: se cair entre o envio e a gravação de <c>ProcessedAt</c>, a mensagem sai de novo; o consumidor tolera (o
+/// <c>BidId</c> identifica o lance).
 /// Pressupõe UMA instância do Api; com várias, o caminho é backplane (Redis ou Azure SignalR) e reivindicação das mensagens no banco.
 /// </summary>
 public sealed class OutboxDispatcher(IServiceScopeFactory scopes, IHubContext<AuctionsHub> hub, TimeProvider clock, ILogger<OutboxDispatcher> logger)
@@ -76,6 +77,12 @@ public sealed class OutboxDispatcher(IServiceScopeFactory scopes, IHubContext<Au
             case nameof(AuctionClosedEvent):
                 var closed = Read<AuctionClosedEvent>(payload);
                 return hub.Clients.Group(AuctionsHub.Group(closed.AuctionId)).SendAsync("AuctionClosed", closed, ct);
+            case nameof(QuestionAskedEvent):
+                var asked = Read<QuestionAskedEvent>(payload);
+                return hub.Clients.Group(AuctionsHub.Group(asked.AuctionId)).SendAsync("QuestionAsked", asked, ct);
+            case nameof(QuestionAnsweredEvent):
+                var answered = Read<QuestionAnsweredEvent>(payload);
+                return hub.Clients.Group(AuctionsHub.Group(answered.AuctionId)).SendAsync("QuestionAnswered", answered, ct);
             case nameof(OutbidEvent):
                 var outbid = Read<OutbidEvent>(payload);
                 return hub.Clients.User(outbid.ParticipantId.ToString()).SendAsync("Outbid", outbid, ct);

@@ -111,6 +111,26 @@ public sealed class BotsAndCleanupTests(KaneApiFactory factory)
 
 
     [Fact]
+    public async Task Bot_responde_a_pergunta_feita_no_leilao_dele()
+    {
+        var settings = new BotSettings { Count = 4, TargetOpenAuctions = 1_000, BidChance = 0 };
+        var worker = WorkerServices();
+        var runner = new BotRunner(worker.GetRequiredService<IServiceScopeFactory>(), settings, new BotStrategy(settings), TimeProvider.System, NullLogger<BotRunner>.Instance);
+        await runner.RunOnceAsync(new Random(3), Ct);
+        var auctionId = await NoBancoAsync(db => db.Auctions.Where(a => a.CreatorParticipant!.IsBot).OrderByDescending(a => a.CreatedAt).Select(a => a.Id).FirstAsync(Ct));
+        var ana = await NovoParticipanteAsync();
+        var http = await ana.Client.PostAsJsonAsync($"/api/auctions/{auctionId}/questions", new { text = "Está funcionando?" }, Ct);
+        var questionId = (await http.Content.ReadFromJsonAsync<Kane.Service.Features.Questions.Ask.Response>(Ct))!.Id;
+        // A resposta espera a pergunta "envelhecer" alguns segundos; aqui o relógio anda de uma vez.
+        await NoBancoAsync(async db => await db.Questions.Where(q => q.Id == questionId).ExecuteUpdateAsync(s => s.SetProperty(q => q.CreatedAt, DateTimeOffset.UtcNow.AddMinutes(-1)), Ct));
+
+        await runner.RunOnceAsync(new Random(3), Ct);
+
+        var answered = await NoBancoAsync(db => db.Questions.AsNoTracking().SingleAsync(q => q.Id == questionId, Ct));
+        Assert.False(string.IsNullOrWhiteSpace(answered.Answer));
+    }
+
+    [Fact]
     public async Task Sessao_vencida_e_sem_vinculos_e_apagada_com_o_extrato()
     {
         var ana = await NovoParticipanteAsync();

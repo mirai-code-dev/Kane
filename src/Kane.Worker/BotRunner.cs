@@ -5,6 +5,8 @@ using Kane.Service.Services.Bots;
 using Mediator;
 using CreateAuction = Kane.Service.Features.Auctions.Create;
 using PlaceBid = Kane.Service.Features.Bids.Place;
+using Answer = Kane.Service.Features.Questions.Answer;
+using PendingQuestions = Kane.Service.Features.Bots.PendingQuestions;
 using Prepare = Kane.Service.Features.Bots.Prepare;
 using Search = Kane.Service.Features.Auctions.Search;
 
@@ -21,6 +23,7 @@ public sealed class BotRunner(IServiceScopeFactory scopes, BotSettings settings,
         try
         {
             await PlayAsync(random, ct);
+            await AnswerQuestionsAsync(random, ct);
         }
         catch (AppException ex)
         {
@@ -52,9 +55,28 @@ public sealed class BotRunner(IServiceScopeFactory scopes, BotSettings settings,
         }
     }
 
+    /// <summary>Quem pergunta num leilão de bot recebe resposta pelo mesmo caso de uso que um humano usaria.</summary>
+    private async Task AnswerQuestionsAsync(Random random, CancellationToken ct)
+    {
+        foreach (var pending in await SendAsync(null, new PendingQuestions.Query(), ct))
+        {
+            try
+            {
+                var answer = new Answer.Command(pending.AuctionId, pending.QuestionId, strategy.Reply(random));
+                await SendAsync(pending.CreatorParticipantId, answer, ct);
+            }
+            catch (AppException ex)
+            {
+                logger.LogDebug("Resposta do bot recusada ({Status}): {Message}", ex.StatusCode, ex.Message);
+            }
+        }
+    }
+
     private Task ExecuteAsync(BotMove move, CancellationToken ct) => move switch
     {
-        CreateAuctionMove m => SendAsync(m.BotId, new CreateAuction.Command(m.Item.Title, m.Item.Description, m.StartingPrice, m.MinIncrement, m.DurationMinutes, Category: m.Item.Category, Condition: m.Item.Condition), ct),
+        CreateAuctionMove m => SendAsync(m.BotId, new CreateAuction.Command(
+            m.Item.Title, m.Item.Description, m.StartingPrice, m.MinIncrement, m.DurationMinutes, Category: m.Item.Category, Condition: m.Item.Condition),
+            ct),
         PlaceBidMove m => SendAsync(m.BotId, PlaceBid.Command.For(m.BotId, m.AuctionId, m.Amount, m.MaxAmount), ct),
         _ => throw new InvalidOperationException($"Jogada desconhecida: {move.GetType().Name}."),
     };

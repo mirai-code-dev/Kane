@@ -280,6 +280,43 @@ namespace Kane.Database.Migrations
                     b.ToTable("Participants", (string)null);
                 });
 
+            modelBuilder.Entity("Kane.Database.Entities.Question", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Answer")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTimeOffset?>("AnsweredAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("AskerParticipantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AuctionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AskerParticipantId")
+                        .HasDatabaseName("IX_Questions_AskerParticipantId");
+
+                    b.HasIndex("AuctionId", "CreatedAt")
+                        .HasDatabaseName("IX_Questions_AuctionId_CreatedAt");
+
+                    b.ToTable("Questions", (string)null);
+                });
+
             modelBuilder.Entity("Kane.Database.Entities.Auction", b =>
                 {
                     b.HasOne("Kane.Database.Entities.Participant", "CreatorParticipant")
@@ -333,6 +370,25 @@ namespace Kane.Database.Migrations
                     b.Navigation("Auction");
 
                     b.Navigation("Participant");
+                });
+
+            modelBuilder.Entity("Kane.Database.Entities.Question", b =>
+                {
+                    b.HasOne("Kane.Database.Entities.Participant", "Asker")
+                        .WithMany()
+                        .HasForeignKey("AskerParticipantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Kane.Database.Entities.Auction", "Auction")
+                        .WithMany()
+                        .HasForeignKey("AuctionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Asker");
+
+                    b.Navigation("Auction");
                 });
 
             modelBuilder.Entity("Kane.Database.Entities.Auction", b =>
