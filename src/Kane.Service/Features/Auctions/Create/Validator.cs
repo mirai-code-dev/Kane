@@ -1,4 +1,5 @@
 using FluentValidation;
+using Kane.Common.Constantes;
 using Kane.Common.Enums;
 
 namespace Kane.Service.Features.Auctions.Create;
@@ -19,8 +20,8 @@ public sealed class Validator : AbstractValidator<Command>
             .WithMessage("Categoria inválida.");
         RuleFor(x => x.Condition).Must(c => ItemCondition.TryFromValue(c!, out _)).When(x => x.Condition is not null)
             .WithMessage("Condição inválida.");
-        RuleFor(x => x.StartingPrice).GreaterThan(0);
-        RuleFor(x => x.MinIncrement).GreaterThan(0);
+        RuleFor(x => x.StartingPrice).InclusiveBetween(1, Creditos.ValorMaximo);
+        RuleFor(x => x.MinIncrement).InclusiveBetween(1, Creditos.ValorMaximo);
         RuleFor(x => x.DurationMinutes).InclusiveBetween(MinDurationMinutes, MaxDurationMinutes);
         RuleFor(x => x.AntiSnipingWindowSeconds).InclusiveBetween(0, MaxAntiSnipingSeconds);
         RuleFor(x => x.AntiSnipingExtensionSeconds).InclusiveBetween(0, MaxAntiSnipingSeconds);

@@ -1,3 +1,4 @@
+using Kane.Common.Constantes;
 using Kane.Service.Features.Auctions.Create;
 
 namespace Kane.Service.Tests.Features.Auctions;
@@ -20,6 +21,19 @@ public sealed class CreateValidatorTests
 
     [Fact]
     public void Titulo_acima_de_120_falha() => Assert.False(Sut.Validate(Valid with { Title = new string('a', 121) }).IsValid);
+
+    [Theory]
+    [InlineData(Creditos.ValorMaximo + 1)]
+    [InlineData(long.MaxValue)]
+    public void Preco_inicial_e_incremento_acima_do_teto_falham(long value)
+    {
+        Assert.False(Sut.Validate(Valid with { StartingPrice = value }).IsValid);
+        Assert.False(Sut.Validate(Valid with { MinIncrement = value }).IsValid);
+    }
+
+    [Fact]
+    public void Preco_inicial_e_incremento_no_teto_passam() =>
+        Assert.True(Sut.Validate(Valid with { StartingPrice = Creditos.ValorMaximo, MinIncrement = Creditos.ValorMaximo }).IsValid);
 
     [Theory]
     [InlineData(0)]
