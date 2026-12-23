@@ -1,7 +1,7 @@
-name: CI
+name: CI/CD
 
 on:
-  push: { branches: [main] }
+  push: { branches: [main], tags: ['v*'] }
   pull_request:
 
 permissions:
@@ -9,7 +9,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Só PR cancela o run anterior: um push em main não pode derrubar uma publicação em andamento.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   testes:
@@ -25,11 +26,19 @@ jobs:
       - run: dotnet test --solution Kane.slnx -c Release --no-build
 
   imagens:
-    name: Imagem (${{ matrix.target }})
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    strategy:
-      matrix: { target: [api, worker, migrate] }
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: docker build --target ${{ matrix.target }} -t kane-${{ matrix.target }} .
+    name: Imagens
+    uses: mirai-code-dev/workflows/.github/workflows/seguranca-imagem.yml@5f3488d573ebc2838bced3009e1bfc12b77abd09
+    with:
+      targets: '["api","worker","migrate"]'
+      prefix: kane
+
+  publicar:
+    name: Publicar imagens
+    needs: [testes, imagens]
+    # Só main e tags vX.Y.Z, e só depois dos testes e da varredura; pull request nunca publica.
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    permissions: { contents: read, packages: write }
+    uses: mirai-code-dev/workflows/.github/workflows/publicar-imagem.yml@abd1bb40071ec3124e6adf4ff9581aebfcdf1e3c
+    with:
+      targets: '["api","worker","migrate"]'
+      prefix: kane

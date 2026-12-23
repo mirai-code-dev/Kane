@@ -37,8 +37,10 @@ jobs:
       semgrep-configs: p/owasp-top-ten p/csharp
       semgrep-excludes: bin obj TestResults docs
 
+  # No push e no PR a varredura de imagem roda no CI/CD, antes da publicação; aqui fica a semanal, que pega CVE novo em imagem base.
   imagens:
     name: Imagens
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     uses: mirai-code-dev/workflows/.github/workflows/seguranca-imagem.yml@5f3488d573ebc2838bced3009e1bfc12b77abd09
     with:
       targets: '["api","worker","migrate"]'
