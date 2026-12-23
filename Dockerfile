@@ -9,7 +9,7 @@ RUN dotnet tool restore \
     && dotnet ef migrations bundle --project src/Kane.Database --startup-project src/Kane.Database \
        --self-contained -r linux-x64 -o /out/migrate/efbundle
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS api
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS api
 WORKDIR /app
 COPY --from=build /out/api .
 USER $APP_UID
