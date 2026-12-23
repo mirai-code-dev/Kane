@@ -21,7 +21,7 @@ COPY --from=build /out/worker .
 USER $APP_UID
 ENTRYPOINT ["dotnet", "Kane.Worker.dll"]
 
-FROM mcr.microsoft.com/dotnet/runtime-deps:10.0 AS migrate
+FROM mcr.microsoft.com/dotnet/runtime-deps:11.0 AS migrate
 WORKDIR /app
 COPY --from=build /out/migrate/efbundle .
 USER $APP_UID
