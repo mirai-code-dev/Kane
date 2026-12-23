@@ -135,8 +135,24 @@ What to check before exposing it:
 - **Proxy and real IP.** The rate limit is per IP, so the API only trusts `X-Forwarded-For` from the networks listed in `ForwardedHeaders:KnownNetworks`. Without the list the header is ignored.
 - **Token in the URL.** SignalR sends the token as `?access_token`. The nginx in `kane-web` logs only the path, and the error log is limited to critical failures. Any other proxy or CDN in front must do the same.
 - **TLS.** The compose speaks plain HTTP; TLS belongs to the edge (Caddy, a load balancer, Cloudflare). Behind it, `X-Forwarded-Proto` already flows through.
+- **CORS.** Off by default. With the front on another origin (Cloudflare Pages), list it in `Cors:AllowedOrigins` (compose: `CORS_ORIGIN`). No credentials are allowed, since the token travels in a header or in the query, and `Date` is exposed because the front uses it to correct the auction clock.
 - **Docs.** Scalar stays off outside Development unless `Docs:Enabled=true`.
 - **One Worker.** Closing auctions and the bots assume a single Worker instance.
+
+### Public demo (front on Cloudflare Pages, API behind a tunnel)
+
+The front is static and always up, so it can explain when the back end is off (see the `kane-web` README). The API, the Worker and SQL Server run on any machine with Docker, reached through a Cloudflare Tunnel: no open port, and TLS at Cloudflare.
+
+1. In Cloudflare Zero Trust, create a tunnel, copy its token and add a public hostname (for example `kane-api.<your domain>`) pointing to `http://api:8080`.
+2. In `.env`: `TUNNEL_TOKEN` and `CORS_ORIGIN` (the front's origin, for example `https://kane.<your domain>`).
+3. `docker compose -f compose.full.yaml --profile tunnel up -d sqlserver migrate api worker tunnel` (without `web`: the front lives on Pages).
+4. Build the front with `VITE_API_URL=https://kane-api.<your domain>`.
+
+To turn the demo off, `docker compose -f compose.full.yaml --profile tunnel down`; the front then shows its offline page.
+
+### Security checks
+
+`.github/workflows/seguranca.yml` runs on every push, pull request and weekly (new CVEs appear without a code change): vulnerable NuGet packages (including transitive), SAST with Semgrep (OWASP Top 10 and C# rules), Trivy for dependencies, secrets and Dockerfile misconfiguration, Trivy on the three images (OS and runtime CVEs) and gitleaks over the whole history. The tools run as container images pinned by digest, and every action is pinned by commit SHA. Dependabot (with a 7-day cooldown) keeps NuGet, actions and base images current. CodeQL is left out on purpose: it needs a paid plan while the repository is private.
 
 ## Roadmap
 

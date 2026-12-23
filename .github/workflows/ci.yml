@@ -1,23 +1,35 @@
-name: ci
+name: CI
+
 on:
   push: { branches: [main] }
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  test:
+  testes:
+    name: Build e testes
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with: { global-json-file: global.json, dotnet-version: 10.0.x }
       # Os testes de integração sobem o próprio SQL Server (Testcontainers), que o runner já tem por Docker.
       - run: dotnet build Kane.slnx -c Release
       - run: dotnet test --solution Kane.slnx -c Release --no-build
 
-  images:
+  imagens:
+    name: Imagem (${{ matrix.target }})
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       matrix: { target: [api, worker, migrate] }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: docker build --target ${{ matrix.target }} -t kane-${{ matrix.target }} .

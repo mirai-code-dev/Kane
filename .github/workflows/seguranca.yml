@@ -1,0 +1,82 @@
+name: Segurança
+
+on:
+  push: { branches: [main] }
+  pull_request:
+  # CVE novo aparece sem ninguém mexer no código: a varredura semanal pega dependência ou imagem base que ficou vulnerável depois do merge.
+  schedule:
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seguranca-${{ github.ref }}
+  cancel-in-progress: true
+
+# As ferramentas rodam por imagem fixada em digest (nenhuma action de terceiros): tag mutável já foi usada em ataque à cadeia de suprimentos.
+env:
+  SEMGREP: docker.io/semgrep/semgrep@sha256:2408c330d17e5454690bb878ecbe48161ca20dca131c763128f0dc4b01e27d40
+  TRIVY: docker.io/aquasec/trivy@sha256:2549d88efbca87517ad102cbd43e741624b5ecd04cb86fa17798774f5a80844c
+  GITLEAKS: ghcr.io/gitleaks/gitleaks@sha256:b109bc5f8f76a38196a3e413704fc5b9e3c32360bce4e4b603bd6f45b3721dbb
+
+jobs:
+  dependencias:
+    name: Dependências (NuGet)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with: { global-json-file: global.json, dotnet-version: 10.0.x }
+      # O NuGetAudit do build já barra pacote vulnerável num push; este job pega o que vira vulnerável depois (e o transitivo).
+      - name: Pacotes vulneráveis
+        run: |
+          dotnet list Kane.slnx package --vulnerable --include-transitive | tee vulneraveis.txt
+          ! grep -q "has the following vulnerable packages" vulneraveis.txt
+
+  sast:
+    name: SAST (Semgrep, OWASP Top 10)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: >
+          docker run --rm -v "$PWD:/src" -w /src $SEMGREP
+          semgrep scan --config p/owasp-top-ten --config p/csharp
+          --metrics=off --error --exclude bin --exclude obj --exclude TestResults --exclude docs
+
+  varredura:
+    name: Trivy (dependências, segredos e configuração)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: >
+          docker run --rm -v "$PWD:/src:ro" $TRIVY
+          fs --scanners vuln,secret,misconfig --severity HIGH,CRITICAL --exit-code 1 /src
+
+  imagens:
+    name: Imagem (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: { target: [api, worker, migrate] }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker build --target ${{ matrix.target }} -t kane-${{ matrix.target }} .
+      # `--ignore-unfixed`: CVE sem correção publicada não é acionável; o que tem correção (imagem base velha) barra.
+      - run: >
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock $TRIVY
+          image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 kane-${{ matrix.target }}
+
+  segredos:
+    name: Segredos no histórico (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0 }
+      - run: docker run --rm -v "$PWD:/repo:ro" $GITLEAKS git /repo --no-banner --redact

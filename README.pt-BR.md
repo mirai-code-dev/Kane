@@ -143,8 +143,25 @@ O que conferir antes de expor:
 - **Token na URL.** O SignalR manda o token em `?access_token`. O nginx do `kane-web` registra só o caminho, e o log de erro fica restrito a
   falhas críticas. Qualquer outro proxy ou CDN na frente precisa fazer o mesmo.
 - **TLS.** O compose fala HTTP puro; o TLS é da borda (Caddy, balanceador, Cloudflare). Atrás dela o `X-Forwarded-Proto` já passa.
+- **CORS.** Desligado por padrão. Com o front em outra origem (Cloudflare Pages), liste-a em `Cors:AllowedOrigins` (no compose: `CORS_ORIGIN`). Não
+  há credenciais, porque o token vai em header ou na query, e o `Date` é exposto porque o front o usa para acertar o relógio do leilão.
 - **Docs.** O Scalar fica desligado fora do Development, salvo `Docs:Enabled=true`.
 - **Um Worker só.** O encerramento dos leilões e os bots pressupõem uma única instância do Worker.
+
+### Demo público (front no Cloudflare Pages, Api atrás de um túnel)
+
+O front é estático e fica sempre no ar, então consegue avisar quando o back está desligado (veja o README do `kane-web`). A Api, o Worker e o SQL Server rodam em qualquer máquina com Docker, alcançados por um Cloudflare Tunnel: nenhuma porta aberta, e o TLS fica no Cloudflare.
+
+1. No Cloudflare Zero Trust, crie um túnel, copie o token e adicione um hostname público (por exemplo `kane-api.<seu domínio>`) apontando para `http://api:8080`.
+2. No `.env`: `TUNNEL_TOKEN` e `CORS_ORIGIN` (a origem do front, por exemplo `https://kane.<seu domínio>`).
+3. `docker compose -f compose.full.yaml --profile tunnel up -d sqlserver migrate api worker tunnel` (sem o `web`: o front mora no Pages).
+4. Construa o front com `VITE_API_URL=https://kane-api.<seu domínio>`.
+
+Para desligar o demo, `docker compose -f compose.full.yaml --profile tunnel down`; o front passa a mostrar a página offline.
+
+### Verificações de segurança
+
+O `.github/workflows/seguranca.yml` roda a cada push, pull request e toda semana (CVE novo aparece sem mudança de código): pacotes NuGet vulneráveis (inclusive transitivos), SAST com Semgrep (regras do OWASP Top 10 e de C#), Trivy para dependências, segredos e má configuração do Dockerfile, Trivy nas três imagens (CVEs de SO e runtime) e gitleaks sobre todo o histórico. As ferramentas rodam como imagens de contêiner fixadas por digest, e toda action é fixada por SHA de commit. O Dependabot (com cooldown de 7 dias) mantém NuGet, actions e imagens base em dia. O CodeQL ficou de fora de propósito: exige plano pago enquanto o repositório for privado.
 
 ## Roadmap
 
