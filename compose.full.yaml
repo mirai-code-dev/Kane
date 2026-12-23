@@ -3,6 +3,7 @@
 #   cp .env.example .env   # e preencha os dois segredos
 #   docker compose -f compose.full.yaml up --build
 # Só o front (porta WEB_PORT) é publicado; Api e banco ficam na rede interna.
+# Demo público (front no Cloudflare Pages): `--profile tunnel up -d sqlserver migrate api worker tunnel`, sem o `web`.
 # Os repositórios kane-web e mirai-code-ui ficam ao lado deste (ou apontados por KANE_WEB_DIR e MIRAI_UI_DIR).
 services:
   sqlserver:
@@ -34,6 +35,8 @@ services:
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?defina JWT_SIGNING_KEY no .env (32 bytes ou mais)}
       # A rede interna do compose; só o proxy do front fala com a Api, então só ele é confiável para X-Forwarded-For.
       ForwardedHeaders__KnownNetworks__0: "172.16.0.0/12"
+      # Origem do front quando ele mora fora deste compose (Cloudflare Pages). Vazio = sem CORS, só o nginx do `web` fala com a Api.
+      Cors__AllowedOrigins__0: ${CORS_ORIGIN:-}
     depends_on:
       migrate: { condition: service_completed_successfully }
     restart: unless-stopped
@@ -46,13 +49,25 @@ services:
       migrate: { condition: service_completed_successfully }
     restart: unless-stopped
 
+  # Demo público com o front no Cloudflare Pages: o túnel leva o hostname da Api (configurado no painel, destino http://api:8080)
+  # até a Api, sem abrir porta. Sobe só com --profile tunnel; veja "Demo público" no README.
+  tunnel:
+    image: cloudflare/cloudflared:2025.11.1
+    profiles: ["tunnel"]
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on:
+      - api
+    restart: unless-stopped
+
   web:
     build:
       context: ${KANE_WEB_DIR:-../kane-web}
       additional_contexts:
         mirai-ui: ${MIRAI_UI_DIR:-../mirai-code-ui}
     ports:
-      - "${WEB_PORT:-8080}:80"
+      - "${WEB_PORT:-8080}:8080"
     depends_on:
       - api
     restart: unless-stopped
