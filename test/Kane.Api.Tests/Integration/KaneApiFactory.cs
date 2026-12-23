@@ -26,6 +26,7 @@ public sealed class KaneApiFactory : WebApplicationFactory<Program>, IAsyncLifet
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Kane", _sql.GetConnectionString());
         builder.UseSetting("Jwt:SigningKey", SigningKey);
+        builder.UseSetting("Cors:AllowedOrigins:0", CorsTests.AllowedOrigin);
         builder.UseSetting("RateLimiting:RequestsPerMinute", "100000");
         builder.UseSetting("RateLimiting:SessionsPerMinute", "100000");
     }

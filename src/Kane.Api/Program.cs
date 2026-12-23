@@ -31,6 +31,15 @@ builder.Services.AddSingleton<AuctionPresence>();
 builder.Services.AddSingleton<Microsoft.AspNetCore.SignalR.IUserIdProvider, SubUserIdProvider>();
 builder.Services.AddHostedService<OutboxDispatcher>();
 builder.Services.AddKaneDocs();
+
+// O front pode morar em outra origem (Cloudflare Pages); sem a lista, nada de CORS e o proxy do front segue como único caminho.
+var allowedOrigins = (builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? []).Where(o => !string.IsNullOrWhiteSpace(o)).ToArray();
+if (allowedOrigins.Length > 0)
+{
+    // `Date` não é exposto por padrão e o front acerta o relógio do leilão por ele. Sem cookie: o token vai em header ou na query.
+    builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod().WithExposedHeaders("Date")));
+}
+
 // 401 e 403 dizem o mesmo para todo mundo: explicar qual regra barrou (sessão, criador, cargo) ensinaria as rotas a quem não devia saber.
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
 {
@@ -51,6 +60,10 @@ if (app.Configuration.GetSection("ForwardedHeaders:KnownNetworks").Get<string[]>
         forwarded.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
     app.UseForwardedHeaders(forwarded);
 }
+
+// Antes do tratamento de erro e do limite: a resposta de erro e o 429 também precisam dos cabeçalhos, senão o navegador os mostra como falha de rede.
+if (allowedOrigins.Length > 0)
+    app.UseCors();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
