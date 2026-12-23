@@ -132,7 +132,8 @@ The `kane-web` and `mirai-code-ui` repositories must sit next to this one (or be
 What to check before exposing it:
 
 - **Signing key.** `Jwt:SigningKey` is required outside Development and must have 32 bytes or more; whoever has it can mint sessions. It comes from the environment, never from a committed file.
-- **Proxy and real IP.** The rate limit is per IP, so the API only trusts `X-Forwarded-For` from the networks listed in `ForwardedHeaders:KnownNetworks`. Without the list the header is ignored.
+- **Proxy and real IP.** The rate limit is per IP, so the API only trusts `X-Forwarded-For` from the networks listed in `ForwardedHeaders:KnownNetworks`. Without the list the header is ignored. The compose lists the Docker (`172.16.0.0/12`) and Podman (`10.0.0.0/8`) networks; if yours uses another range, every visitor looks like the tunnel and shares one limit.
+- **Bounded input.** Prices, increments and bids are capped at `Creditos.ValorMaximo` (1 billion), so the auction arithmetic cannot overflow. In the hub, a connection joins only existing auctions and at most 10 rooms.
 - **Token in the URL.** SignalR sends the token as `?access_token`. The nginx in `kane-web` logs only the path, and the error log is limited to critical failures. Any other proxy or CDN in front must do the same.
 - **TLS.** The compose speaks plain HTTP; TLS belongs to the edge (Caddy, a load balancer, Cloudflare). Behind it, `X-Forwarded-Proto` already flows through.
 - **CORS.** Off by default. With the front on another origin (Cloudflare Pages), list it in `Cors:AllowedOrigins` (compose: `CORS_ORIGIN`). No credentials are allowed, since the token travels in a header or in the query, and `Date` is exposed because the front uses it to correct the auction clock.

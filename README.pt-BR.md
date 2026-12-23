@@ -139,7 +139,10 @@ O que conferir antes de expor:
 - **Chave de assinatura.** `Jwt:SigningKey` é obrigatória fora do Development e precisa ter 32 bytes ou mais; quem a tem emite sessões. Vem do
   ambiente, nunca de arquivo versionado.
 - **Proxy e IP real.** O limite de requisições é por IP, então a Api só confia no `X-Forwarded-For` vindo das redes de
-  `ForwardedHeaders:KnownNetworks`. Sem a lista, o cabeçalho é ignorado.
+  `ForwardedHeaders:KnownNetworks`. Sem a lista, o cabeçalho é ignorado. O compose lista as redes do Docker (`172.16.0.0/12`) e do Podman
+  (`10.0.0.0/8`); se a sua usar outra faixa, todo visitante parece o túnel e todos dividem um só limite.
+- **Entrada limitada.** Preço, incremento e lance têm teto em `Creditos.ValorMaximo` (1 bilhão), então a aritmética do leilão não estoura. No
+  hub, a conexão só entra em leilão que existe e em no máximo 10 salas.
 - **Token na URL.** O SignalR manda o token em `?access_token`. O nginx do `kane-web` registra só o caminho, e o log de erro fica restrito a
   falhas críticas. Qualquer outro proxy ou CDN na frente precisa fazer o mesmo.
 - **TLS.** O compose fala HTTP puro; o TLS é da borda (Caddy, balanceador, Cloudflare). Atrás dela o `X-Forwarded-Proto` já passa.

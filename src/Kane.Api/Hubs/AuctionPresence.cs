@@ -4,13 +4,24 @@ namespace Kane.Api.Hubs;
 /// participantes, não abas.</summary>
 public sealed class AuctionPresence
 {
+    /// <summary>A tela abre uma sala por vez; sem teto, uma conexão só encheria a memória de salas.</summary>
+    public const int MaxRoomsPerConnection = 10;
+
     private readonly Lock _gate = new();
     private readonly Dictionary<Guid, Dictionary<string, string>> _rooms = [];
+    private readonly Dictionary<string, HashSet<Guid>> _roomsByConnection = [];
 
-    public int Join(Guid auctionId, string connectionId, string participant)
+    /// <summary>Devolve <c>null</c> quando a conexão já está no teto de salas e não entrou.</summary>
+    public int? Join(Guid auctionId, string connectionId, string participant)
     {
         lock (_gate)
         {
+            if (!_roomsByConnection.TryGetValue(connectionId, out var joined))
+                _roomsByConnection[connectionId] = joined = [];
+            if (!joined.Contains(auctionId) && joined.Count >= MaxRoomsPerConnection)
+                return null;
+
+            joined.Add(auctionId);
             if (!_rooms.TryGetValue(auctionId, out var room))
                 _rooms[auctionId] = room = [];
             room[connectionId] = participant;
@@ -22,6 +33,8 @@ public sealed class AuctionPresence
     {
         lock (_gate)
         {
+            if (_roomsByConnection.TryGetValue(connectionId, out var joined) && joined.Remove(auctionId) && joined.Count == 0)
+                _roomsByConnection.Remove(connectionId);
             if (!_rooms.TryGetValue(auctionId, out var room))
                 return 0;
             room.Remove(connectionId);
@@ -37,10 +50,13 @@ public sealed class AuctionPresence
         lock (_gate)
         {
             var changed = new List<(Guid, int)>();
-            foreach (var (auctionId, room) in _rooms.ToList())
+            if (!_roomsByConnection.Remove(connectionId, out var joined))
+                return changed;
+            foreach (var auctionId in joined)
             {
-                if (!room.Remove(connectionId))
+                if (!_rooms.TryGetValue(auctionId, out var room))
                     continue;
+                room.Remove(connectionId);
                 if (room.Count == 0)
                     _rooms.Remove(auctionId);
                 changed.Add((auctionId, Count(room)));

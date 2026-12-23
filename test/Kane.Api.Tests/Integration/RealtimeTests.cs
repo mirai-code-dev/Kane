@@ -7,6 +7,7 @@ using Kane.Service.Events;
 using Kane.Service.Infrastructure;
 using Mediator;
 using Microsoft.AspNetCore.Http.Connections;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -80,6 +81,18 @@ public sealed class RealtimeTests(KaneApiFactory factory) : IAsyncDisposable
         Assert.Equal(100, evento.Amount);
         Assert.Equal(ana.Id, evento.LeaderParticipantId);
         Assert.False(string.IsNullOrWhiteSpace(evento.LeaderDisplayName));
+    }
+
+    [Fact]
+    public async Task Entrar_em_leilao_que_nao_existe_e_recusado()
+    {
+        var plateia = await NovoParticipanteAsync();
+        var conexao = Conectar(plateia.Token);
+        await conexao.StartAsync(Ct);
+
+        var erro = await Assert.ThrowsAsync<HubException>(() => conexao.InvokeAsync<int>("JoinAuction", Guid.NewGuid(), Ct));
+
+        Assert.Contains("não encontrado", erro.Message);
     }
 
     [Fact]
