@@ -5,6 +5,9 @@
 # Só o front (porta WEB_PORT) é publicado; Api e banco ficam na rede interna.
 # Demo público (front no Cloudflare Pages): `--profile tunnel up -d sqlserver migrate api worker tunnel`, sem o `web`.
 # Os repositórios kane-web e mirai-code-ui ficam ao lado deste (ou apontados por KANE_WEB_DIR e MIRAI_UI_DIR).
+# Projeto próprio: sem isso os dois arquivos da pasta viram o projeto `kane`, e subir um recria o contêiner `sqlserver` do outro.
+name: kane-demo
+
 services:
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
@@ -13,7 +16,7 @@ services:
       MSSQL_SA_PASSWORD: ${SQL_PASSWORD:?defina SQL_PASSWORD no .env}
       MSSQL_MEMORY_LIMIT_MB: "1536"
     volumes:
-      - kane-sqldata:/var/opt/mssql
+      - kane-demo-sqldata:/var/opt/mssql
     healthcheck:
       test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q \"SELECT 1\" || exit 1"]
       interval: 10s
@@ -33,8 +36,10 @@ services:
     environment:
       ConnectionStrings__Kane: "Server=sqlserver;Database=Kane;User Id=sa;Password=${SQL_PASSWORD};TrustServerCertificate=True"
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?defina JWT_SIGNING_KEY no .env (32 bytes ou mais)}
-      # A rede interna do compose; só o proxy do front fala com a Api, então só ele é confiável para X-Forwarded-For.
+      # A Api não publica porta: só o proxy do front e o túnel, ambos na rede do compose, falam com ela e são confiáveis para X-Forwarded-For.
+      # Docker usa 172.16.0.0/12; Podman usa 10.89.x.x, e sem essa faixa o IP real é ignorado e todos dividem o limite do túnel.
       ForwardedHeaders__KnownNetworks__0: "172.16.0.0/12"
+      ForwardedHeaders__KnownNetworks__1: "10.0.0.0/8"
       # Origem do front quando ele mora fora deste compose (Cloudflare Pages). Vazio = sem CORS, só o nginx do `web` fala com a Api.
       Cors__AllowedOrigins__0: ${CORS_ORIGIN:-}
     depends_on:
@@ -73,4 +78,5 @@ services:
     restart: unless-stopped
 
 volumes:
-  kane-sqldata:
+  # Volume próprio, separado do banco de desenvolvimento (compose.yaml): a senha do `sa` só vale na primeira inicialização do volume.
+  kane-demo-sqldata:
