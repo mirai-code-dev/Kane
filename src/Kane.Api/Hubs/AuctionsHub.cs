@@ -11,6 +11,8 @@ public sealed class AuctionsHub(AuctionPresence presence, KaneDbContext db) : Hu
 {
     public const string Path = "/hubs/auctions";
 
+    private string User() => Context.UserIdentifier ?? Context.ConnectionId;
+
     public static string Group(Guid auctionId) => $"auction-{auctionId:N}";
 
     /// <summary>Devolve quantos participantes estão na sala, já contando quem entrou. Só existe sala de leilão que existe, e cada
@@ -19,11 +21,21 @@ public sealed class AuctionsHub(AuctionPresence presence, KaneDbContext db) : Hu
     {
         if (!await db.Auctions.AsNoTracking().AnyAsync(a => a.Id == auctionId, Context.ConnectionAborted))
             throw new HubException("Leilão não encontrado.");
-        var count = presence.Join(auctionId, Context.ConnectionId, Context.UserIdentifier ?? Context.ConnectionId)
+        var count = presence.Join(auctionId, Context.ConnectionId, User())
             ?? throw new HubException("Salas demais abertas nesta conexão.");
         await Groups.AddToGroupAsync(Context.ConnectionId, Group(auctionId));
         await Clients.OthersInGroup(Group(auctionId)).SendAsync("Watchers", auctionId, count);
         return count;
+    }
+
+    public override async Task OnConnectedAsync()
+    {
+        if (!presence.Connect(User(), Context.ConnectionId))
+        {
+            Context.Abort();
+            return;
+        }
+        await base.OnConnectedAsync();
     }
 
     public async Task LeaveAuction(Guid auctionId)
@@ -34,6 +46,7 @@ public sealed class AuctionsHub(AuctionPresence presence, KaneDbContext db) : Hu
 
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
+        presence.Disconnect(User(), Context.ConnectionId);
         foreach (var (auctionId, count) in presence.LeaveAll(Context.ConnectionId))
             await Clients.Group(Group(auctionId)).SendAsync("Watchers", auctionId, count);
         await base.OnDisconnectedAsync(exception);

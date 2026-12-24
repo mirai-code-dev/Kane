@@ -1,3 +1,4 @@
+using Kane.Common.Constantes;
 using Kane.Common.Enums;
 using Kane.Database.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -9,7 +10,12 @@ public class AuctionConfiguration : IEntityTypeConfiguration<Auction>
 {
     public void Configure(EntityTypeBuilder<Auction> builder)
     {
-        builder.ToTable("Auctions");
+        // segunda barreira do teto: a soma do leilão é em long, e um valor fora da faixa estoura e grava saldo negativo
+        builder.ToTable("Auctions", t =>
+        {
+            t.HasCheckConstraint("CK_Auctions_StartingPrice", $"[StartingPrice] BETWEEN 1 AND {Creditos.ValorMaximo}");
+            t.HasCheckConstraint("CK_Auctions_MinIncrement", $"[MinIncrement] BETWEEN 1 AND {Creditos.ValorMaximo}");
+        });
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Title).HasMaxLength(120).IsRequired();
         builder.Property(x => x.Description).HasMaxLength(1000);

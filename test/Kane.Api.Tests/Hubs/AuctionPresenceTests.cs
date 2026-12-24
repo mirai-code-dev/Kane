@@ -16,6 +16,20 @@ public sealed class AuctionPresenceTests
     }
 
     [Fact]
+    public void Usuario_abre_conexoes_ate_o_teto_e_fechar_uma_libera_vaga()
+    {
+        for (var i = 0; i < AuctionPresence.MaxConnectionsPerUser; i++)
+            Assert.True(_sut.Connect("ana", $"c{i}"));
+
+        Assert.False(_sut.Connect("ana", "extra"));
+        Assert.True(_sut.Connect("bia", "c-bia"));
+
+        _sut.Disconnect("ana", "c0");
+
+        Assert.True(_sut.Connect("ana", "extra"));
+    }
+
+    [Fact]
     public void Entrar_de_novo_na_mesma_sala_nao_conta_como_sala_nova()
     {
         var sala = Guid.NewGuid();

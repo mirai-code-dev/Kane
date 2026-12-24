@@ -7,9 +7,36 @@ public sealed class AuctionPresence
     /// <summary>A tela abre uma sala por vez; sem teto, uma conexão só encheria a memória de salas.</summary>
     public const int MaxRoomsPerConnection = 10;
 
+    /// <summary>Cada conexão é um WebSocket aberto; sem teto, um participante só abriria quantas quisesse.</summary>
+    public const int MaxConnectionsPerUser = 5;
+
     private readonly Lock _gate = new();
+    private readonly Dictionary<string, HashSet<string>> _connectionsByUser = [];
     private readonly Dictionary<Guid, Dictionary<string, string>> _rooms = [];
     private readonly Dictionary<string, HashSet<Guid>> _roomsByConnection = [];
+
+    /// <summary>Devolve <c>false</c> quando o usuário já está no teto de conexões e esta não deve ficar aberta.</summary>
+    public bool Connect(string user, string connectionId)
+    {
+        lock (_gate)
+        {
+            if (!_connectionsByUser.TryGetValue(user, out var connections))
+                _connectionsByUser[user] = connections = [];
+            if (connections.Count >= MaxConnectionsPerUser)
+                return false;
+            connections.Add(connectionId);
+            return true;
+        }
+    }
+
+    public void Disconnect(string user, string connectionId)
+    {
+        lock (_gate)
+        {
+            if (_connectionsByUser.TryGetValue(user, out var connections) && connections.Remove(connectionId) && connections.Count == 0)
+                _connectionsByUser.Remove(user);
+        }
+    }
 
     /// <summary>Devolve <c>null</c> quando a conexão já está no teto de salas e não entrou.</summary>
     public int? Join(Guid auctionId, string connectionId, string participant)

@@ -1,3 +1,4 @@
+using Kane.Common.Constantes;
 using Kane.Database.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -8,7 +9,7 @@ public class BidConfiguration : IEntityTypeConfiguration<Bid>
 {
     public void Configure(EntityTypeBuilder<Bid> builder)
     {
-        builder.ToTable("Bids");
+        builder.ToTable("Bids", t => t.HasCheckConstraint("CK_Bids_Amount", $"[Amount] BETWEEN 1 AND {Creditos.ValorMaximo}"));
         builder.HasKey(x => x.Id);
 
         builder.HasOne(x => x.Auction).WithMany(x => x.Bids)

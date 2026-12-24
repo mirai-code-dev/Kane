@@ -115,7 +115,12 @@ namespace Kane.Database.Migrations
                     b.HasIndex("Status", "EndsAt")
                         .HasDatabaseName("IX_Auctions_Status_EndsAt");
 
-                    b.ToTable("Auctions", (string)null);
+                    b.ToTable("Auctions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Auctions_MinIncrement", "[MinIncrement] BETWEEN 1 AND 1000000000");
+
+                            t.HasCheckConstraint("CK_Auctions_StartingPrice", "[StartingPrice] BETWEEN 1 AND 1000000000");
+                        });
                 });
 
             modelBuilder.Entity("Kane.Database.Entities.Bid", b =>
@@ -146,7 +151,10 @@ namespace Kane.Database.Migrations
                     b.HasIndex("AuctionId", "Amount")
                         .HasDatabaseName("IX_Bids_AuctionId_Amount");
 
-                    b.ToTable("Bids", (string)null);
+                    b.ToTable("Bids", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Bids_Amount", "[Amount] BETWEEN 1 AND 1000000000");
+                        });
                 });
 
             modelBuilder.Entity("Kane.Database.Entities.CreditEntry", b =>
