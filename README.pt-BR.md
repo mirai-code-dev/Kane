@@ -2,7 +2,7 @@
   <img src="docs/banner.png" alt="Kane, leilão em tempo real. Feito por Mirai Code." width="100%">
 </p>
 
-[English](README.md)
+[English](README.md) · [Demo ao vivo](https://kane.miraicode.dev)
 
 Kane é um leilão ao vivo: vários participantes dão lances no mesmo item ao mesmo tempo, e o servidor decide quem está na frente. Os dados são fictícios e não existe dinheiro real.
 
@@ -171,6 +171,8 @@ O front é estático e fica sempre no ar, então consegue avisar quando o back e
 4. Construa o front com `VITE_API_URL=https://kane-api.<seu domínio>`.
 
 Para desligar o demo, `docker compose -f compose.full.yaml --profile tunnel down`; o front passa a mostrar a página offline.
+
+No Windows, `./demo.ps1` é um atalho: `rebuild` (padrão, reconstrói `migrate`, `api` e `worker` e sobe a pilha), `up`, `down`, `logs` e `status`.
 
 ### Verificações de segurança
 

@@ -2,7 +2,7 @@
   <img src="docs/banner.en.png" alt="Kane, a real-time auction. Made by Mirai Code." width="100%">
 </p>
 
-[Português](README.pt-BR.md)
+[Português](README.pt-BR.md) · [Live demo](https://kane.miraicode.dev)
 
 Kane is a live auction: many participants bid on the same item at the same time, and the server decides who is ahead. All data is fictional and no real money is involved.
 
@@ -160,6 +160,8 @@ The front is static and always up, so it can explain when the back end is off (s
 4. Build the front with `VITE_API_URL=https://kane-api.<your domain>`.
 
 To turn the demo off, `docker compose -f compose.full.yaml --profile tunnel down`; the front then shows its offline page.
+
+On Windows, `./demo.ps1` is a shortcut: `rebuild` (default, rebuilds `migrate`, `api` and `worker` and brings the stack up), `up`, `down`, `logs` and `status`.
 
 ### Security checks
 
