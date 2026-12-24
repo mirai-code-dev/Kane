@@ -129,6 +129,16 @@ docker compose -f compose.full.yaml up --build   # http://localhost:8080
 
 The `kane-web` and `mirai-code-ui` repositories must sit next to this one (or be pointed to by `KANE_WEB_DIR` and `MIRAI_UI_DIR`); the private UI package is built from source, never published. Building the front image needs Docker with BuildKit (Podman's compose socket lacks named build contexts).
 
+### Published images
+
+Every push to `main` that passes the tests and the Trivy scan publishes three public images to the GitHub Container Registry, with no need to compile anything:
+
+```bash
+podman pull ghcr.io/mirai-code-dev/kane-api:latest      # also kane-worker and kane-migrate
+```
+
+Tags: `latest`, the short commit SHA, and `X.Y.Z` for a `vX.Y.Z` tag. The images carry no secrets: they need a SQL Server (`ConnectionStrings__Kane`) and, for the API, `Jwt__SigningKey`, exactly as `compose.full.yaml` passes them. Run `kane-migrate --connection "<connection string>"` once before the API.
+
 What to check before exposing it:
 
 - **Signing key.** `Jwt:SigningKey` is required outside Development and must have 32 bytes or more; whoever has it can mint sessions. It comes from the environment, never from a committed file.

@@ -134,6 +134,16 @@ Os repositórios `kane-web` e `mirai-code-ui` precisam ficar ao lado deste (ou a
 privado é construído do fonte, nunca publicado. Construir a imagem do front exige Docker com BuildKit (o socket do Podman não tem contextos de
 build nomeados).
 
+### Imagens publicadas
+
+Todo push na `main` que passa nos testes e na varredura do Trivy publica três imagens públicas no GitHub Container Registry, sem precisar compilar nada:
+
+```bash
+podman pull ghcr.io/mirai-code-dev/kane-api:latest      # também kane-worker e kane-migrate
+```
+
+Tags: `latest`, o SHA curto do commit e `X.Y.Z` para uma tag `vX.Y.Z`. As imagens não levam segredo: precisam de um SQL Server (`ConnectionStrings__Kane`) e, na Api, de `Jwt__SigningKey`, do mesmo jeito que o `compose.full.yaml` passa. Rode `kane-migrate --connection "<connection string>"` uma vez antes da Api.
+
 O que conferir antes de expor:
 
 - **Chave de assinatura.** `Jwt:SigningKey` é obrigatória fora do Development e precisa ter 32 bytes ou mais; quem a tem emite sessões. Vem do
